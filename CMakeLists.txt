@@ -183,6 +183,7 @@ set(KISSFFT_STATIC ON CACHE BOOL "Build kissfft as static (ON) or shared library
 set(KISSFFT_TEST OFF CACHE BOOL "Build kissfft tests" FORCE)
 set(KISSFFT_TOOLS OFF CACHE BOOL "Build kissfft command-line tools" FORCE)
 add_subdirectory(extern/kissfft)
+add_subdirectory(extern/mutable)
 
 
 if (UNIX)
@@ -190,6 +191,7 @@ if (UNIX)
         PRIVATE
             godot-cpp
             kissfft
+            mutable_dsp
     )
 else ()
     target_link_libraries( ${PROJECT_NAME}
@@ -197,5 +199,6 @@ else ()
             godot-cpp
             $<$<BOOL:${PROFILING_ENABLED}>:TracyClient>
             kissfft
+            mutable_dsp
     )
 endif ()

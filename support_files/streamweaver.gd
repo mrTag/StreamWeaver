@@ -3,9 +3,11 @@ extends EditorPlugin
 
 const MainPanel = preload("res://addons/StreamWeaver/graphnode/main_window.tscn")
 const GrainsDatabaseWindow = preload("res://addons/StreamWeaver/graphnode/grains_database_window.gd")
+const DronePatchInspectorPlugin = preload("res://addons/StreamWeaver/graphnode/drone_patch_inspector_plugin.gd")
 
 var main_panel_instance
 var grains_window_instance: Window
+var drone_patch_inspector_plugin: EditorInspectorPlugin
 
 func _has_main_screen():
 	return true
@@ -30,8 +32,14 @@ func _enter_tree():
 
 	add_tool_menu_item("StreamWeaver: Grains Database Editor…", _open_grains_database_window)
 
+	drone_patch_inspector_plugin = DronePatchInspectorPlugin.new()
+	add_inspector_plugin(drone_patch_inspector_plugin)
+
 
 func _exit_tree():
+	if drone_patch_inspector_plugin:
+		remove_inspector_plugin(drone_patch_inspector_plugin)
+		drone_patch_inspector_plugin = null
 	if main_panel_instance:
 		main_panel_instance.queue_free()
 	if grains_window_instance:

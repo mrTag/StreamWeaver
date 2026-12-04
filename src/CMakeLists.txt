@@ -8,6 +8,14 @@ target_sources( ${PROJECT_NAME}
         StreamWeaverFFT.h
         GrainsDatabaseResource.cpp
         GrainsDatabaseResource.h
+        DroneSynthPatch.cpp
+        DroneSynthPatch.h
+        DroneSynthMutable.cpp
+        DroneSynthMutable.h
+        DroneSynthEngine.cpp
+        DroneSynthEngine.h
+        DroneSynthNode.cpp
+        DroneSynthNode.h
         RegisterExtension.cpp
 )
 

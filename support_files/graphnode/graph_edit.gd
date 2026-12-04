@@ -8,6 +8,7 @@ var master_output_scene := preload("res://addons/StreamWeaver/graphnode/master_o
 var play_trigger_scene := preload("res://addons/StreamWeaver/graphnode/play_trigger.tscn")
 const PlayTriggerGraphNode = preload("res://addons/StreamWeaver/graphnode/play_trigger_graph_node.gd")
 const MasterOutputGraphNode = preload("res://addons/StreamWeaver/graphnode/master_output_graph_node.gd")
+const OutputDroneSynthGraphNode = preload("res://addons/StreamWeaver/graphnode/output_drone_synth_graph_node.gd")
 
 var node_types := {
 	"Input Stream": preload("res://addons/StreamWeaver/graphnode/input_stream.tscn"),
@@ -24,6 +25,7 @@ var node_types := {
 	"Output Looping": preload("res://addons/StreamWeaver/graphnode/output_loop.tscn"),
 	"Output Granular Sweep": preload("res://addons/StreamWeaver/graphnode/output_granular_linear_sweep.tscn"),
 	"Output Granular Database": preload("res://addons/StreamWeaver/graphnode/output_granular_database.tscn"),
+	"Drone Synth": preload("res://addons/StreamWeaver/graphnode/output_drone_synth.tscn"),
 	"Parameter Add": preload("res://addons/StreamWeaver/graphnode/parameter_add.tscn"),
 	"Parameter Multiply": preload("res://addons/StreamWeaver/graphnode/parameter_multiply.tscn"),
 	"Parameter Follow": preload("res://addons/StreamWeaver/graphnode/parameter_follow.tscn"),
@@ -60,6 +62,8 @@ func _create_resource_for_node_type(node_type_name: String) -> Resource:
 			return OutputGranularLinearSweepGraphNode.create_new_resource(current_resource)
 		"Output Granular Database":
 			return OutputGranularDatabaseGraphNode.create_new_resource(current_resource)
+		"Drone Synth":
+			return OutputDroneSynthGraphNode.create_new_resource(current_resource)
 		"Parameter Add":
 			return ParameterAddGraphNode.create_new_resource(current_resource)
 		"Parameter Multiply":
@@ -87,6 +91,7 @@ func _get_node_type_for_resource(res: Resource) -> String:
 	if res is StreamWeaverStreamLooping: return "Output Looping"
 	if res is StreamWeaverStreamGranularLinearSweep: return "Output Granular Sweep"
 	if res is StreamWeaverStreamGranularDatabase: return "Output Granular Database"
+	if res is StreamWeaverStreamDroneSynth: return "Drone Synth"
 	if res is StreamWeaverParameterMultiply: return "Parameter Multiply"
 	if res is StreamWeaverParameterFollowInput: return "Parameter Follow"
 	if res is StreamWeaverParameterWindow: return "Parameter Window"
@@ -295,6 +300,7 @@ func edit_streamweaver_resource(streamweaver_resource: StreamWeaverAudioStream):
 		"Output Looping": current_resource.streams,
 		"Output Granular Sweep": current_resource.streams,
 		"Output Granular Database": current_resource.streams,
+		"Drone Synth": current_resource.streams,
 		"Input Parameter": current_resource.parameters,
 		"Input Trigger": current_resource.triggers,
 		"Conditional Parameter Trigger": current_resource.triggers,

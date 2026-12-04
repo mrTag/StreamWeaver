@@ -9,6 +9,8 @@
 #include "StreamWeaver.h"
 #include "StreamWeaverFFT.h"
 #include "GrainsDatabaseResource.h"
+#include "DroneSynthPatch.h"
+#include "DroneSynthNode.h"
 
 /// @file
 /// Register our classes with Godot.
@@ -37,6 +39,8 @@ namespace
         godot::ClassDB::register_class<StreamWeaverStreamLooping>();
         godot::ClassDB::register_class<StreamWeaverStreamGranularLinearSweep>();
         godot::ClassDB::register_class<StreamWeaverStreamGranularDatabase>();
+        godot::ClassDB::register_class<StreamWeaverDronePatch>();
+        godot::ClassDB::register_class<StreamWeaverStreamDroneSynth>();
 
         godot::ClassDB::register_abstract_class<StreamWeaverParameter>();
         godot::ClassDB::register_class<StreamWeaverParameterInput>();

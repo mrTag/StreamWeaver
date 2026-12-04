@@ -313,7 +313,8 @@ func _rebuild_axis_slots_and_reconnect():
 	if graph_edit:
 		var to_drop : Array = graph_edit.get_connection_list_from_node(name)
 		for conn in to_drop:
-			graph_edit.disconnect_node(conn.from_node, conn.from_port, conn.to_node, conn.to_port)
+			if conn.to_node == name:
+				graph_edit.disconnect_node(conn.from_node, conn.from_port, conn.to_node, conn.to_port)
 
 	_rebuild_axis_slots()
 

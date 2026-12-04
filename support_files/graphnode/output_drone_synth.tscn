@@ -1,0 +1,113 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/StreamWeaver/graphnode/output_drone_synth_graph_node.gd" id="1_drone"]
+
+[node name="OutputDroneSynth" type="GraphNode"]
+offset_right = 290.0
+offset_bottom = 290.0
+title = "Drone Synth"
+slot/0/left_enabled = false
+slot/0/left_type = 0
+slot/0/left_color = Color(1, 1, 1, 1)
+slot/0/left_icon = null
+slot/0/right_enabled = true
+slot/0/right_type = 0
+slot/0/right_color = Color(0.2901961, 0.6392157, 1, 1)
+slot/0/right_icon = null
+slot/0/draw_stylebox = true
+slot/4/left_enabled = true
+slot/4/left_type = 2
+slot/4/left_color = Color(0, 0.81960785, 0.2, 1)
+slot/4/left_icon = null
+slot/4/right_enabled = false
+slot/4/right_type = 0
+slot/4/right_color = Color(1, 1, 1, 1)
+slot/4/right_icon = null
+slot/4/draw_stylebox = true
+slot/5/left_enabled = true
+slot/5/left_type = 2
+slot/5/left_color = Color(0, 0.81960785, 0.2, 1)
+slot/5/left_icon = null
+slot/5/right_enabled = false
+slot/5/right_type = 0
+slot/5/right_color = Color(1, 1, 1, 1)
+slot/5/right_icon = null
+slot/5/draw_stylebox = true
+slot/6/left_enabled = true
+slot/6/left_type = 1
+slot/6/left_color = Color(0.81960785, 0.57254905, 0, 1)
+slot/6/left_icon = null
+slot/6/right_enabled = false
+slot/6/right_type = 0
+slot/6/right_color = Color(1, 1, 1, 1)
+slot/6/right_icon = null
+slot/6/draw_stylebox = true
+slot/7/left_enabled = true
+slot/7/left_type = 1
+slot/7/left_color = Color(0.81960785, 0.57254905, 0, 1)
+slot/7/left_icon = null
+slot/7/right_enabled = false
+slot/7/right_type = 0
+slot/7/right_color = Color(1, 1, 1, 1)
+slot/7/right_icon = null
+slot/7/draw_stylebox = true
+script = ExtResource("1_drone")
+
+[node name="NameEdit" type="LineEdit" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+placeholder_text = "Drone Synth Name"
+
+[node name="BaseVolume" type="SpinBox" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = -80.0
+max_value = 20.0
+step = 0.5
+prefix = "Base Volume:"
+suffix = "dB"
+
+[node name="PatchRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PatchPicker" type="EditorResourcePicker" parent="PatchRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+base_type = "StreamWeaverDronePatch"
+
+[node name="EditPatchButton" type="Button" parent="PatchRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Edit"
+tooltip_text = "Inspect and audition this patch in the Inspector"
+
+[node name="HSeparator1" type="HSeparator" parent="."]
+layout_mode = 2
+
+[node name="StartTriggerLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Start Trigger"
+
+[node name="StopTriggerLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Stop Trigger"
+
+[node name="VolumeMultiplierLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Vol. Mult. Parameter"
+
+[node name="PitchMultiplierLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Pitch Mult. Parameter"
+
+[node name="HSeparator2" type="HSeparator" parent="."]
+layout_mode = 2
+
+[node name="ExposeParamButton" type="MenuButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "+ Expose Parameter..."
+flat = false
