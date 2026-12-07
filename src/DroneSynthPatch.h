@@ -288,6 +288,7 @@ public:
 	static float get_param_min(int32_t id);
 	static float get_param_max(int32_t id);
 	static float get_param_default(int32_t id);
+	static bool is_param_factor(int32_t id);
 
 	float get_param_value(int32_t id) const;
 	void set_param_value(int32_t id, float value);

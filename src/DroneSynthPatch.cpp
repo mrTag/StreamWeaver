@@ -230,6 +230,16 @@ float StreamWeaverDronePatch::get_param_default(int32_t id) {
 	return drone_synth::get_param_meta(id).def_val;
 }
 
+bool StreamWeaverDronePatch::is_param_factor(int32_t id) {
+	if (id < 0 || id >= drone_synth::PARAM_COUNT) {
+		return false;
+	}
+	if (id >= drone_synth::PARAM_MACRO_WEIGHT && id <= drone_synth::PARAM_MACRO_SNARL) {
+		return false;
+	}
+	return !drone_synth::get_param_meta(id).is_integer;
+}
+
 float StreamWeaverDronePatch::get_param_value(int32_t id) const {
 	return get_p(id);
 }
@@ -246,6 +256,7 @@ void StreamWeaverDronePatch::_bind_methods() {
 	ClassDB::bind_static_method("StreamWeaverDronePatch", D_METHOD("get_param_min", "id"), &StreamWeaverDronePatch::get_param_min);
 	ClassDB::bind_static_method("StreamWeaverDronePatch", D_METHOD("get_param_max", "id"), &StreamWeaverDronePatch::get_param_max);
 	ClassDB::bind_static_method("StreamWeaverDronePatch", D_METHOD("get_param_default", "id"), &StreamWeaverDronePatch::get_param_default);
+	ClassDB::bind_static_method("StreamWeaverDronePatch", D_METHOD("is_param_factor", "id"), &StreamWeaverDronePatch::is_param_factor);
 	ClassDB::bind_method(D_METHOD("get_param_value", "id"), &StreamWeaverDronePatch::get_param_value);
 	ClassDB::bind_method(D_METHOD("set_param_value", "id", "value"), &StreamWeaverDronePatch::set_param_value);
 	ClassDB::bind_method(D_METHOD("reset_to_defaults"), &StreamWeaverDronePatch::reset_to_defaults);

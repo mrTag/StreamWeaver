@@ -103,12 +103,26 @@ public:
 			}
 		}
 
-		// Apply wired StreamWeaverParameter overrides in native knob units.
+		// Apply wired StreamWeaverParameter inputs: continuous synth knobs scale the
+		// authored patch value by the incoming factor (Hz factor for pitch_cents),
+		// while macros (0..1) and discrete integer/bool/enum params act directly.
 		for (const auto& ov : param_overrides) {
 			if (ov.input && ov.param_id >= 0 && ov.param_id < drone_synth::PARAM_COUNT) {
 				const auto& meta = drone_synth::get_param_meta(ov.param_id);
 				float val = ov.input->get_value();
-				if (std::isfinite(val)) {
+				if (!std::isfinite(val)) {
+					continue;
+				}
+				if (StreamWeaverDronePatch::is_param_factor(ov.param_id)) {
+					if (ov.param_id == drone_synth::PARAM_V1_PITCH_CENTS || ov.param_id == drone_synth::PARAM_V2_PITCH_CENTS) {
+						const float shifted = (val > 0.0f)
+							? (param_snapshot[ov.param_id] + 1200.0f * std::log2(val))
+							: meta.min_val;
+						param_snapshot[ov.param_id] = std::clamp(shifted, meta.min_val, meta.max_val);
+					} else {
+						param_snapshot[ov.param_id] = std::clamp(param_snapshot[ov.param_id] * val, meta.min_val, meta.max_val);
+					}
+				} else {
 					val = std::clamp(val, meta.min_val, meta.max_val);
 					if (meta.is_integer) {
 						val = std::round(val);
