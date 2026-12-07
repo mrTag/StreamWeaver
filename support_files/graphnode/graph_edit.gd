@@ -9,11 +9,13 @@ var play_trigger_scene := preload("res://addons/StreamWeaver/graphnode/play_trig
 const PlayTriggerGraphNode = preload("res://addons/StreamWeaver/graphnode/play_trigger_graph_node.gd")
 const MasterOutputGraphNode = preload("res://addons/StreamWeaver/graphnode/master_output_graph_node.gd")
 const OutputDroneSynthGraphNode = preload("res://addons/StreamWeaver/graphnode/output_drone_synth_graph_node.gd")
+const StreamAudioEffectGraphNode = preload("res://addons/StreamWeaver/graphnode/stream_audio_effect_graph_node.gd")
 
 var node_types := {
 	"Input Stream": preload("res://addons/StreamWeaver/graphnode/input_stream.tscn"),
 	"Stream Mixer 2-Way": preload("res://addons/StreamWeaver/graphnode/stream_mixer_2way.tscn"),
 	"Stream 3-Slice": preload("res://addons/StreamWeaver/graphnode/stream_3slice.tscn"),
+	"Audio Effect": preload("res://addons/StreamWeaver/graphnode/stream_audio_effect.tscn"),
 	"Input Parameter": preload("res://addons/StreamWeaver/graphnode/input_parameter.tscn"),
 	"Input Trigger": preload("res://addons/StreamWeaver/graphnode/input_trigger.tscn"),
 	"Conditional Parameter Trigger": preload("res://addons/StreamWeaver/graphnode/conditional_parameter_trigger.tscn"),
@@ -40,6 +42,8 @@ func _create_resource_for_node_type(node_type_name: String) -> Resource:
 			return StreamMixer2WayGraphNode.create_new_resource(current_resource)
 		"Stream 3-Slice":
 			return Stream3SliceGraphNode.create_new_resource(current_resource)
+		"Audio Effect":
+			return StreamAudioEffectGraphNode.create_new_resource(current_resource)
 		"Input Parameter":
 			return InputParameterGraphNode.create_new_resource(current_resource)
 		"Input Trigger":
@@ -80,6 +84,7 @@ func _get_node_type_for_resource(res: Resource) -> String:
 	if res is StreamWeaverInputStream: return "Input Stream"
 	if res is StreamWeaverStreamMixer2Way: return "Stream Mixer 2-Way"
 	if res is StreamWeaverStream3Slice: return "Stream 3-Slice"
+	if res is StreamWeaverStreamAudioEffect: return "Audio Effect"
 	if res is StreamWeaverParameterInput: return "Input Parameter"
 	if res is StreamWeaverTriggerInput: return "Input Trigger"
 	if res is StreamWeaverTriggerConditionalParameter: return "Conditional Parameter Trigger"
@@ -92,6 +97,7 @@ func _get_node_type_for_resource(res: Resource) -> String:
 	if res is StreamWeaverStreamGranularLinearSweep: return "Output Granular Sweep"
 	if res is StreamWeaverStreamGranularDatabase: return "Output Granular Database"
 	if res is StreamWeaverStreamDroneSynth: return "Drone Synth"
+	if res is StreamWeaverParameterAdd: return "Parameter Add"
 	if res is StreamWeaverParameterMultiply: return "Parameter Multiply"
 	if res is StreamWeaverParameterFollowInput: return "Parameter Follow"
 	if res is StreamWeaverParameterWindow: return "Parameter Window"
@@ -296,6 +302,7 @@ func edit_streamweaver_resource(streamweaver_resource: StreamWeaverAudioStream):
 		"Input Stream": current_resource.streams,
 		"Stream Mixer 2-Way": current_resource.streams,
 		"Stream 3-Slice": current_resource.streams,
+		"Audio Effect": current_resource.streams,
 		"Output Randomize": current_resource.streams,
 		"Output Looping": current_resource.streams,
 		"Output Granular Sweep": current_resource.streams,

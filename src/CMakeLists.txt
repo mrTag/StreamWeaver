@@ -16,6 +16,8 @@ target_sources( ${PROJECT_NAME}
         DroneSynthEngine.h
         DroneSynthNode.cpp
         DroneSynthNode.h
+        AudioEffectNode.cpp
+        AudioEffectNode.h
         RegisterExtension.cpp
 )
 

@@ -221,10 +221,13 @@ func _populate_expose_menu():
 			_submenus.append(sub)
 
 		var label := StreamWeaverDronePatch.get_param_label(pid)
-		var pmin := StreamWeaverDronePatch.get_param_min(pid)
-		var pmax := StreamWeaverDronePatch.get_param_max(pid)
-		var unit := StreamWeaverDronePatch.get_param_unit(pid)
-		sub.add_item("%s [%s..%s%s]" % [label, _fmt_num(pmin), _fmt_num(pmax), unit], pid)
+		if StreamWeaverDronePatch.is_param_factor(pid):
+			sub.add_item("%s (x)" % label, pid)
+		else:
+			var pmin := StreamWeaverDronePatch.get_param_min(pid)
+			var pmax := StreamWeaverDronePatch.get_param_max(pid)
+			var unit := StreamWeaverDronePatch.get_param_unit(pid)
+			sub.add_item("%s [%s..%s%s]" % [label, _fmt_num(pmin), _fmt_num(pmax), unit], pid)
 
 
 static func _fmt_num(v: float) -> String:
@@ -300,10 +303,14 @@ func _rebuild_exported_slots():
 		hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 		var lbl := Label.new()
-		var pmin := StreamWeaverDronePatch.get_param_min(pid)
-		var pmax := StreamWeaverDronePatch.get_param_max(pid)
-		var unit := StreamWeaverDronePatch.get_param_unit(pid)
-		lbl.text = "%s [%s..%s%s]" % [StreamWeaverDronePatch.get_param_label(pid), _fmt_num(pmin), _fmt_num(pmax), unit]
+		var label := StreamWeaverDronePatch.get_param_label(pid)
+		if StreamWeaverDronePatch.is_param_factor(pid):
+			lbl.text = "%s (x)" % label
+		else:
+			var pmin := StreamWeaverDronePatch.get_param_min(pid)
+			var pmax := StreamWeaverDronePatch.get_param_max(pid)
+			var unit := StreamWeaverDronePatch.get_param_unit(pid)
+			lbl.text = "%s [%s..%s%s]" % [label, _fmt_num(pmin), _fmt_num(pmax), unit]
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hbox.add_child(lbl)
 

@@ -5,6 +5,9 @@ const LEFT_PORT_INPUT_PARAMETERS : int = 0
 
 var current_resource: StreamWeaverParameterMultiply
 
+func _ready():
+	dragged.connect(_on_dragged)
+
 func initialize(res: StreamWeaverParameterMultiply):
 	current_resource = res
 	_update_ui()
@@ -48,7 +51,10 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check:bo
 				if current_resource.input_parameters.has(res):
 					return false
 				if not only_check:
-					current_resource.input_parameters.append(res)
+					var params := current_resource.input_parameters
+					params.append(res)
+					current_resource.input_parameters = params
+					current_resource.emit_changed()
 				return true
 	return false
 
@@ -60,7 +66,20 @@ func disconnect_from(other: GraphNode, other_port: int, this_port: int):
 		if other.has_method("get_resource_for_right_port"):
 			var res = other.get_resource_for_right_port(other_port)
 			if res:
-				current_resource.input_parameters.erase(res)
+				var params := current_resource.input_parameters
+				params.erase(res)
+				current_resource.input_parameters = params
+				current_resource.emit_changed()
+
+func _on_dragged(_from: Vector2, to: Vector2):
+	if current_resource and current_resource.graph_node_position != to:
+		var undo_redo = EditorInterface.get_editor_undo_redo()
+		undo_redo.create_action("Move Parameter Multiply Node")
+		undo_redo.add_do_property(current_resource, "graph_node_position", to)
+		undo_redo.add_undo_property(current_resource, "graph_node_position", current_resource.graph_node_position)
+		undo_redo.add_do_property(self, "position_offset", to)
+		undo_redo.add_undo_property(self, "position_offset", current_resource.graph_node_position)
+		undo_redo.commit_action()
 
 func _update_ui():
 	if current_resource:

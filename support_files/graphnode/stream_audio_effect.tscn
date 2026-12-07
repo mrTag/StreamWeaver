@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/StreamWeaver/graphnode/stream_audio_effect_graph_node.gd" id="1_fx"]
+
+[node name="StreamAudioEffect" type="GraphNode"]
+offset_right = 270.0
+offset_bottom = 200.0
+title = "Audio Effect"
+slot/0/left_enabled = false
+slot/0/left_type = 0
+slot/0/left_color = Color(1, 1, 1, 1)
+slot/0/left_icon = null
+slot/0/right_enabled = true
+slot/0/right_type = 0
+slot/0/right_color = Color(0.2901961, 0.6392157, 1, 1)
+slot/0/right_icon = null
+slot/0/draw_stylebox = true
+slot/3/left_enabled = true
+slot/3/left_type = 0
+slot/3/left_color = Color(0.2901961, 0.6392157, 1, 1)
+slot/3/left_icon = null
+slot/3/right_enabled = false
+slot/3/right_type = 0
+slot/3/right_color = Color(1, 1, 1, 1)
+slot/3/right_icon = null
+slot/3/draw_stylebox = true
+script = ExtResource("1_fx")
+
+[node name="NameEdit" type="LineEdit" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+placeholder_text = "Audio Effect Name"
+
+[node name="EffectRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="EffectPicker" type="EditorResourcePicker" parent="EffectRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+base_type = "AudioEffect"
+
+[node name="EditEffectButton" type="Button" parent="EffectRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Edit"
+tooltip_text = "Inspect this AudioEffect in the Inspector"
+
+[node name="HSeparator1" type="HSeparator" parent="."]
+layout_mode = 2
+
+[node name="InputStreamLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Input Stream"
+
+[node name="HSeparator2" type="HSeparator" parent="."]
+layout_mode = 2
+
+[node name="ExposeParamButton" type="MenuButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "+ Expose Parameter..."
+flat = false

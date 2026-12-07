@@ -11,6 +11,7 @@
 #include "GrainsDatabaseResource.h"
 #include "DroneSynthPatch.h"
 #include "DroneSynthNode.h"
+#include "AudioEffectNode.h"
 
 /// @file
 /// Register our classes with Godot.
@@ -33,6 +34,7 @@ namespace
         godot::ClassDB::register_class<StreamWeaverInputStream>();
         godot::ClassDB::register_class<StreamWeaverStreamMixer2Way>();
         godot::ClassDB::register_class<StreamWeaverStream3Slice>();
+        godot::ClassDB::register_class<StreamWeaverStreamAudioEffect>();
 
         godot::ClassDB::register_abstract_class<StreamWeaverProducer>();
         godot::ClassDB::register_class<StreamWeaverStreamRandomize>();
