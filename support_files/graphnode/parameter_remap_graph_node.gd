@@ -67,6 +67,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check:bo
 				return false
 			if not only_check:
 				current_resource.input_parameter = res
+				current_resource.emit_changed()
 			return true
 	return false
 
@@ -81,6 +82,7 @@ func disconnect_from(other: GraphNode, other_port: int, this_port: int):
 	if this_port == LEFT_PORT_INPUT_PARAMETER:
 		if res == current_resource.input_parameter:
 			current_resource.input_parameter = null
+			current_resource.emit_changed()
 
 func _on_input_range_start_changed(value: float):
 	if current_resource and current_resource.input_range_start != value:
@@ -135,13 +137,13 @@ func _on_dragged(_from: Vector2, to: Vector2):
 func _update_ui():
 	if current_resource:
 		if input_range_start_spin_box.value != current_resource.input_range_start:
-			input_range_start_spin_box.value = current_resource.input_range_start
+			input_range_start_spin_box.set_value_no_signal(current_resource.input_range_start)
 		if input_range_end_spin_box.value != current_resource.input_range_end:
-			input_range_end_spin_box.value = current_resource.input_range_end
+			input_range_end_spin_box.set_value_no_signal(current_resource.input_range_end)
 		if output_range_start_spin_box.value != current_resource.output_range_start:
-			output_range_start_spin_box.value = current_resource.output_range_start
+			output_range_start_spin_box.set_value_no_signal(current_resource.output_range_start)
 		if output_range_end_spin_box.value != current_resource.output_range_end:
-			output_range_end_spin_box.value = current_resource.output_range_end
+			output_range_end_spin_box.set_value_no_signal(current_resource.output_range_end)
 		if position_offset != current_resource.graph_node_position:
 			position_offset = current_resource.graph_node_position
 		current_resource.emit_changed()

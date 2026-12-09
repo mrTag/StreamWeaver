@@ -108,7 +108,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check: b
 		return false
 
 	if this_port == LEFT_PORT_VOLUME_PARAMETER:
-		if current_resource.volume_multiplier:
+		if current_resource.volume_multiplier == res:
 			return false
 		if not only_check:
 			current_resource.volume_multiplier = res
@@ -118,7 +118,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check: b
 	var axis_params = current_resource.axis_parameters
 	if axis_idx < 0 or axis_idx >= axis_params.size():
 		return false
-	if axis_params[axis_idx] != null:
+	if axis_params[axis_idx] == res:
 		return false
 	if not only_check:
 		axis_params[axis_idx] = res

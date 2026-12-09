@@ -130,7 +130,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check: b
 		return false
 
 	if this_port == LEFT_PORT_VOLUME_PARAMETER:
-		if current_resource.volume_multiplier:
+		if current_resource.volume_multiplier == res:
 			return false
 		if not only_check:
 			current_resource.volume_multiplier = res
@@ -138,7 +138,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check: b
 		return true
 
 	if this_port == LEFT_PORT_PITCH_PARAMETER:
-		if current_resource.pitch_multiplier:
+		if current_resource.pitch_multiplier == res:
 			return false
 		if not only_check:
 			current_resource.pitch_multiplier = res
@@ -151,13 +151,17 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check: b
 	var inputs := current_resource.parameter_inputs
 	while inputs.size() < current_resource.exported_parameters.size():
 		inputs.append(null)
-	if inputs[exp_idx] != null:
+	if inputs[exp_idx] == res:
 		return false
 	if not only_check:
 		inputs[exp_idx] = res
 		current_resource.parameter_inputs = inputs
 		current_resource.emit_changed()
 	return true
+
+
+func is_multi_input_port(port: int) -> bool:
+	return port == LEFT_PORT_START_TRIGGER or port == LEFT_PORT_STOP_TRIGGER
 
 
 func can_connect_to(other: GraphNode, other_port: int, this_port: int) -> bool:

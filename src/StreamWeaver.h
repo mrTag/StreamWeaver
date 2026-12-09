@@ -130,7 +130,7 @@ class StreamWeaverParameterRemap : public StreamWeaverParameter
     float input_range_end = 1;
     float output_range_start = 0;
     float output_range_end = 1;
-    godot::Ref<StreamWeaverParameterInput> input_parameter;
+    godot::Ref<StreamWeaverParameter> input_parameter;
 public:
     [[nodiscard]] float GetInputRangeStart() const { return input_range_start; }
     void SetInputRangeStart(float inputRangeStart) { input_range_start = inputRangeStart; }
@@ -140,8 +140,8 @@ public:
     void SetOutputRangeStart(float outputRangeStart) { output_range_start = outputRangeStart; }
     [[nodiscard]] float GetOutputRangeEnd() const { return output_range_end; }
     void SetOutputRangeEnd(float outputRangeEnd) { output_range_end = outputRangeEnd; }
-    [[nodiscard]] godot::Ref<StreamWeaverParameterInput> GetInputParameter() const { return input_parameter; }
-    void SetInputParameter(godot::Ref<StreamWeaverParameterInput> inparam) { input_parameter = inparam; }
+    [[nodiscard]] godot::Ref<StreamWeaverParameter> GetInputParameter() const { return input_parameter; }
+    void SetInputParameter(godot::Ref<StreamWeaverParameter> inparam) { input_parameter = inparam; }
 
     StreamWeaverParameterRuntimeInstance* create_runtime_instance(StreamWeaverAudioStreamPlayback* from_playback) override;
     void release_runtime_instance(StreamWeaverParameterRuntimeInstance* instance) override;
@@ -230,6 +230,77 @@ public:
     void release_runtime_instance(StreamWeaverParameterRuntimeInstance* instance) override;
 };
 VARIANT_ENUM_CAST(StreamWeaverParameterWindow::InterpolationType);
+
+class StreamWeaverParameterConstant : public StreamWeaverParameter
+{
+    GDCLASS(StreamWeaverParameterConstant, StreamWeaverParameter)
+    static void _bind_methods();
+
+    float value = 0.0f;
+public:
+    [[nodiscard]] float GetValue() const { return value; }
+    void SetValue(float p_value) { value = p_value; }
+
+    StreamWeaverParameterRuntimeInstance* create_runtime_instance(StreamWeaverAudioStreamPlayback* from_playback) override;
+    void release_runtime_instance(StreamWeaverParameterRuntimeInstance* instance) override;
+};
+
+class StreamWeaverParameterTime : public StreamWeaverParameter
+{
+    GDCLASS(StreamWeaverParameterTime, StreamWeaverParameter)
+    static void _bind_methods();
+public:
+    StreamWeaverParameterRuntimeInstance* create_runtime_instance(StreamWeaverAudioStreamPlayback* from_playback) override;
+    void release_runtime_instance(StreamWeaverParameterRuntimeInstance* instance) override;
+};
+
+class StreamWeaverParameterCosine : public StreamWeaverParameter
+{
+    GDCLASS(StreamWeaverParameterCosine, StreamWeaverParameter)
+    static void _bind_methods();
+
+    godot::Ref<StreamWeaverParameter> input_parameter;
+public:
+    [[nodiscard]] godot::Ref<StreamWeaverParameter> GetInputParameter() const { return input_parameter; }
+    void SetInputParameter(godot::Ref<StreamWeaverParameter> p_input_parameter) { input_parameter = p_input_parameter; }
+
+    StreamWeaverParameterRuntimeInstance* create_runtime_instance(StreamWeaverAudioStreamPlayback* from_playback) override;
+    void release_runtime_instance(StreamWeaverParameterRuntimeInstance* instance) override;
+};
+
+class StreamWeaverParameterLerp : public StreamWeaverParameter
+{
+    GDCLASS(StreamWeaverParameterLerp, StreamWeaverParameter)
+    static void _bind_methods();
+
+    godot::Ref<StreamWeaverParameter> input_a;
+    godot::Ref<StreamWeaverParameter> input_b;
+    godot::Ref<StreamWeaverParameter> lerp_factor;
+public:
+    [[nodiscard]] godot::Ref<StreamWeaverParameter> GetInputA() const { return input_a; }
+    void SetInputA(godot::Ref<StreamWeaverParameter> p_input_a) { input_a = p_input_a; }
+    [[nodiscard]] godot::Ref<StreamWeaverParameter> GetInputB() const { return input_b; }
+    void SetInputB(godot::Ref<StreamWeaverParameter> p_input_b) { input_b = p_input_b; }
+    [[nodiscard]] godot::Ref<StreamWeaverParameter> GetLerpFactor() const { return lerp_factor; }
+    void SetLerpFactor(godot::Ref<StreamWeaverParameter> p_lerp_factor) { lerp_factor = p_lerp_factor; }
+
+    StreamWeaverParameterRuntimeInstance* create_runtime_instance(StreamWeaverAudioStreamPlayback* from_playback) override;
+    void release_runtime_instance(StreamWeaverParameterRuntimeInstance* instance) override;
+};
+
+class StreamWeaverParameterOneMinus : public StreamWeaverParameter
+{
+    GDCLASS(StreamWeaverParameterOneMinus, StreamWeaverParameter)
+    static void _bind_methods();
+
+    godot::Ref<StreamWeaverParameter> input_parameter;
+public:
+    [[nodiscard]] godot::Ref<StreamWeaverParameter> GetInputParameter() const { return input_parameter; }
+    void SetInputParameter(godot::Ref<StreamWeaverParameter> p_input_parameter) { input_parameter = p_input_parameter; }
+
+    StreamWeaverParameterRuntimeInstance* create_runtime_instance(StreamWeaverAudioStreamPlayback* from_playback) override;
+    void release_runtime_instance(StreamWeaverParameterRuntimeInstance* instance) override;
+};
 
 
 class StreamWeaverRuntimeTriggerableInterface

@@ -124,7 +124,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check: b
 
 	if this_port == LEFT_PORT_INTRO_STREAM:
 		if res is StreamWeaverStream and res != current_resource:
-			if current_resource.intro_stream:
+			if current_resource.intro_stream == res:
 				return false
 			if not only_check:
 				current_resource.intro_stream = res
@@ -132,7 +132,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check: b
 			return true
 	elif this_port == LEFT_PORT_LOOP_STREAM:
 		if res is StreamWeaverStream and res != current_resource:
-			if current_resource.loop_stream:
+			if current_resource.loop_stream == res:
 				return false
 			if not only_check:
 				current_resource.loop_stream = res
@@ -140,7 +140,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check: b
 			return true
 	elif this_port == LEFT_PORT_OUTRO_STREAM:
 		if res is StreamWeaverStream and res != current_resource:
-			if current_resource.outro_stream:
+			if current_resource.outro_stream == res:
 				return false
 			if not only_check:
 				current_resource.outro_stream = res
@@ -148,7 +148,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check: b
 			return true
 	elif this_port == LEFT_PORT_START_TRIGGER:
 		if res is StreamWeaverTrigger:
-			if current_resource.start_trigger:
+			if current_resource.start_trigger == res:
 				return false
 			if not only_check:
 				current_resource.start_trigger = res
@@ -156,7 +156,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check: b
 			return true
 	elif this_port == LEFT_PORT_STOP_TRIGGER:
 		if res is StreamWeaverTrigger:
-			if current_resource.stop_trigger:
+			if current_resource.stop_trigger == res:
 				return false
 			if not only_check:
 				current_resource.stop_trigger = res

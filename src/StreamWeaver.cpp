@@ -2,6 +2,7 @@
 
 #include "godot_cpp/classes/audio_server.hpp"
 #include "godot_cpp/classes/random_number_generator.hpp"
+#include "godot_cpp/classes/time.hpp"
 
 #include "profiling.h"
 
@@ -140,7 +141,7 @@ void StreamWeaverParameterRemap::_bind_methods()
     ClassDB::bind_method(D_METHOD("get_output_range_end"), &StreamWeaverParameterRemap::GetOutputRangeEnd);
     ClassDB::bind_method(D_METHOD("set_output_range_end", "output_range_end"), &StreamWeaverParameterRemap::SetOutputRangeEnd);
 
-    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "input_parameter", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverParameterInput"), "set_input_parameter", "get_input_parameter");
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "input_parameter", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverParameter"), "set_input_parameter", "get_input_parameter");
     ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "input_range_start"), "set_input_range_start", "get_input_range_start");
     ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "input_range_end"), "set_input_range_end", "get_input_range_end");
     ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "output_range_start"), "set_output_range_start", "get_output_range_start");
@@ -164,13 +165,12 @@ public:
         }
         float input_value = input_parameter_runtime_instance->get_value();
         float input_range_length = input_range_end - input_range_start;
-        if (input_range_length == 0)
+        if (input_range_length == 0.0f)
         {
             return output_range_start;
         }
-        float output_range_length = output_range_end - output_range_start;
-        float output_value = (input_value - input_range_start) / input_range_length * output_range_length + output_range_start;
-        return Math::clamp(output_value, output_range_start, output_range_end);
+        float t = Math::clamp((input_value - input_range_start) / input_range_length, 0.0f, 1.0f);
+        return Math::lerp(output_range_start, output_range_end, t);
     }
 };
 
@@ -516,6 +516,191 @@ void StreamWeaverParameterWindow::release_runtime_instance(StreamWeaverParameter
 	if (instance) {
 		memdelete(instance);
 	}
+}
+
+// -------------------- StreamWeaverParameterConstant ----------------------
+
+void StreamWeaverParameterConstant::_bind_methods()
+{
+    ClassDB::bind_method(D_METHOD("get_value"), &StreamWeaverParameterConstant::GetValue);
+    ClassDB::bind_method(D_METHOD("set_value", "value"), &StreamWeaverParameterConstant::SetValue);
+
+    ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "value"), "set_value", "get_value");
+}
+
+StreamWeaverParameterRuntimeInstance* StreamWeaverParameterConstant::create_runtime_instance(StreamWeaverAudioStreamPlayback* from_playback)
+{
+    auto runtime_instance = memnew(StreamWeaverParameterRuntimeInstance);
+    runtime_instance->set_current_value(value);
+    return runtime_instance;
+}
+
+void StreamWeaverParameterConstant::release_runtime_instance(StreamWeaverParameterRuntimeInstance* instance)
+{
+    if (instance) {
+        memdelete(instance);
+    }
+}
+
+// -------------------- StreamWeaverParameterTime --------------------------
+
+void StreamWeaverParameterTime::_bind_methods()
+{
+}
+
+class StreamWeaverParameterTimeRuntimeInstance : public StreamWeaverParameterRuntimeInstance
+{
+public:
+    float get_value() override
+    {
+        Time* time = Time::get_singleton();
+        if (!time) {
+            return 0.0f;
+        }
+        return static_cast<float>(static_cast<double>(time->get_ticks_usec()) * 1e-6);
+    }
+};
+
+StreamWeaverParameterRuntimeInstance* StreamWeaverParameterTime::create_runtime_instance(StreamWeaverAudioStreamPlayback* from_playback)
+{
+    return memnew(StreamWeaverParameterTimeRuntimeInstance);
+}
+
+void StreamWeaverParameterTime::release_runtime_instance(StreamWeaverParameterRuntimeInstance* instance)
+{
+    if (instance) {
+        memdelete(instance);
+    }
+}
+
+// -------------------- StreamWeaverParameterCosine ------------------------
+
+void StreamWeaverParameterCosine::_bind_methods()
+{
+    ClassDB::bind_method(D_METHOD("get_input_parameter"), &StreamWeaverParameterCosine::GetInputParameter);
+    ClassDB::bind_method(D_METHOD("set_input_parameter", "input_parameter"), &StreamWeaverParameterCosine::SetInputParameter);
+
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "input_parameter", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverParameter"), "set_input_parameter", "get_input_parameter");
+}
+
+class StreamWeaverParameterCosineRuntimeInstance : public StreamWeaverParameterRuntimeInstance
+{
+public:
+    StreamWeaverParameterRuntimeInstance* input_parameter_runtime_instance = nullptr;
+
+    float get_value() override
+    {
+        float input_value = input_parameter_runtime_instance ? input_parameter_runtime_instance->get_value() : 0.0f;
+        return Math::cos(input_value);
+    }
+};
+
+StreamWeaverParameterRuntimeInstance* StreamWeaverParameterCosine::create_runtime_instance(StreamWeaverAudioStreamPlayback* from_playback)
+{
+    auto runtime_instance = memnew(StreamWeaverParameterCosineRuntimeInstance);
+    if (input_parameter.is_valid()) {
+        runtime_instance->input_parameter_runtime_instance = from_playback->get_parameter_runtime_instance(input_parameter);
+    }
+    return runtime_instance;
+}
+
+void StreamWeaverParameterCosine::release_runtime_instance(StreamWeaverParameterRuntimeInstance* instance)
+{
+    if (instance) {
+        memdelete(instance);
+    }
+}
+
+// -------------------- StreamWeaverParameterLerp --------------------------
+
+void StreamWeaverParameterLerp::_bind_methods()
+{
+    ClassDB::bind_method(D_METHOD("get_input_a"), &StreamWeaverParameterLerp::GetInputA);
+    ClassDB::bind_method(D_METHOD("set_input_a", "input_a"), &StreamWeaverParameterLerp::SetInputA);
+    ClassDB::bind_method(D_METHOD("get_input_b"), &StreamWeaverParameterLerp::GetInputB);
+    ClassDB::bind_method(D_METHOD("set_input_b", "input_b"), &StreamWeaverParameterLerp::SetInputB);
+    ClassDB::bind_method(D_METHOD("get_lerp_factor"), &StreamWeaverParameterLerp::GetLerpFactor);
+    ClassDB::bind_method(D_METHOD("set_lerp_factor", "lerp_factor"), &StreamWeaverParameterLerp::SetLerpFactor);
+
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "input_a", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverParameter"), "set_input_a", "get_input_a");
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "input_b", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverParameter"), "set_input_b", "get_input_b");
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "lerp_factor", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverParameter"), "set_lerp_factor", "get_lerp_factor");
+}
+
+class StreamWeaverParameterLerpRuntimeInstance : public StreamWeaverParameterRuntimeInstance
+{
+public:
+    StreamWeaverParameterRuntimeInstance* input_a_runtime_instance = nullptr;
+    StreamWeaverParameterRuntimeInstance* input_b_runtime_instance = nullptr;
+    StreamWeaverParameterRuntimeInstance* lerp_factor_runtime_instance = nullptr;
+
+    float get_value() override
+    {
+        float a = input_a_runtime_instance ? input_a_runtime_instance->get_value() : 0.0f;
+        float b = input_b_runtime_instance ? input_b_runtime_instance->get_value() : 0.0f;
+        float t = lerp_factor_runtime_instance ? lerp_factor_runtime_instance->get_value() : 0.0f;
+        return Math::lerp(a, b, t);
+    }
+};
+
+StreamWeaverParameterRuntimeInstance* StreamWeaverParameterLerp::create_runtime_instance(StreamWeaverAudioStreamPlayback* from_playback)
+{
+    auto runtime_instance = memnew(StreamWeaverParameterLerpRuntimeInstance);
+    if (input_a.is_valid()) {
+        runtime_instance->input_a_runtime_instance = from_playback->get_parameter_runtime_instance(input_a);
+    }
+    if (input_b.is_valid()) {
+        runtime_instance->input_b_runtime_instance = from_playback->get_parameter_runtime_instance(input_b);
+    }
+    if (lerp_factor.is_valid()) {
+        runtime_instance->lerp_factor_runtime_instance = from_playback->get_parameter_runtime_instance(lerp_factor);
+    }
+    return runtime_instance;
+}
+
+void StreamWeaverParameterLerp::release_runtime_instance(StreamWeaverParameterRuntimeInstance* instance)
+{
+    if (instance) {
+        memdelete(instance);
+    }
+}
+
+// -------------------- StreamWeaverParameterOneMinus ----------------------
+
+void StreamWeaverParameterOneMinus::_bind_methods()
+{
+    ClassDB::bind_method(D_METHOD("get_input_parameter"), &StreamWeaverParameterOneMinus::GetInputParameter);
+    ClassDB::bind_method(D_METHOD("set_input_parameter", "input_parameter"), &StreamWeaverParameterOneMinus::SetInputParameter);
+
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "input_parameter", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverParameter"), "set_input_parameter", "get_input_parameter");
+}
+
+class StreamWeaverParameterOneMinusRuntimeInstance : public StreamWeaverParameterRuntimeInstance
+{
+public:
+    StreamWeaverParameterRuntimeInstance* input_parameter_runtime_instance = nullptr;
+
+    float get_value() override
+    {
+        float input_value = input_parameter_runtime_instance ? input_parameter_runtime_instance->get_value() : 0.0f;
+        return 1.0f - input_value;
+    }
+};
+
+StreamWeaverParameterRuntimeInstance* StreamWeaverParameterOneMinus::create_runtime_instance(StreamWeaverAudioStreamPlayback* from_playback)
+{
+    auto runtime_instance = memnew(StreamWeaverParameterOneMinusRuntimeInstance);
+    if (input_parameter.is_valid()) {
+        runtime_instance->input_parameter_runtime_instance = from_playback->get_parameter_runtime_instance(input_parameter);
+    }
+    return runtime_instance;
+}
+
+void StreamWeaverParameterOneMinus::release_runtime_instance(StreamWeaverParameterRuntimeInstance* instance)
+{
+    if (instance) {
+        memdelete(instance);
+    }
 }
 
 // -------------------- StreamWeaverTrigger -------------------------

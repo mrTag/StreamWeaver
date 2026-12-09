@@ -58,13 +58,16 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check: b
 			return true
 	elif this_port == LEFT_PORT_VOLUME_PARAM:
 		if res is StreamWeaverParameter:
-			if current_audio_stream.master_volume_multiplier:
+			if current_audio_stream.master_volume_multiplier == res:
 				return false
 			if not only_check:
 				current_audio_stream.master_volume_multiplier = res
 				current_audio_stream.emit_changed()
 			return true
 	return false
+
+func is_multi_input_port(port: int) -> bool:
+	return port == LEFT_PORT_STREAMS
 
 func can_connect_to(other: GraphNode, other_port: int, this_port: int) -> bool:
 	return connect_to(other, other_port, this_port, true)

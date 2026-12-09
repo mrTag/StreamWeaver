@@ -106,7 +106,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check: b
 
 	if this_port == LEFT_PORT_STREAM_A:
 		if res is StreamWeaverStream and res != current_resource:
-			if current_resource.input_stream_a:
+			if current_resource.input_stream_a == res:
 				return false
 			if not only_check:
 				current_resource.input_stream_a = res
@@ -114,7 +114,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check: b
 			return true
 	elif this_port == LEFT_PORT_STREAM_B:
 		if res is StreamWeaverStream and res != current_resource:
-			if current_resource.input_stream_b:
+			if current_resource.input_stream_b == res:
 				return false
 			if not only_check:
 				current_resource.input_stream_b = res
@@ -122,7 +122,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check: b
 			return true
 	elif this_port == LEFT_PORT_MIX_PARAM:
 		if res is StreamWeaverParameter:
-			if current_resource.mix_parameter:
+			if current_resource.mix_parameter == res:
 				return false
 			if not only_check:
 				current_resource.mix_parameter = res

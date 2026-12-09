@@ -51,6 +51,11 @@ namespace
         godot::ClassDB::register_class<StreamWeaverParameterMultiply>();
         godot::ClassDB::register_class<StreamWeaverParameterFollowInput>();
         godot::ClassDB::register_class<StreamWeaverParameterWindow>();
+        godot::ClassDB::register_class<StreamWeaverParameterConstant>();
+        godot::ClassDB::register_class<StreamWeaverParameterTime>();
+        godot::ClassDB::register_class<StreamWeaverParameterCosine>();
+        godot::ClassDB::register_class<StreamWeaverParameterLerp>();
+        godot::ClassDB::register_class<StreamWeaverParameterOneMinus>();
 
         godot::ClassDB::register_abstract_class<StreamWeaverTrigger>();
         godot::ClassDB::register_class<StreamWeaverTriggerInput>();

@@ -75,7 +75,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check:bo
 		if other.has_method("get_resource_for_right_port"):
 			var res = other.get_resource_for_right_port(other_port)
 			if res is StreamWeaverInputStream:
-				if current_resource.input_stream:
+				if current_resource.input_stream == res:
 					return false
 				if not only_check:
 					current_resource.input_stream = res
@@ -84,7 +84,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check:bo
 		if other.has_method("get_resource_for_right_port"):
 			var res = other.get_resource_for_right_port(other_port)
 			if res is StreamWeaverParameter:
-				if current_resource.volume_multiplier:
+				if current_resource.volume_multiplier == res:
 					return false
 				if not only_check:
 					current_resource.volume_multiplier = res
@@ -93,7 +93,7 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check:bo
 		if other.has_method("get_resource_for_right_port"):
 			var res = other.get_resource_for_right_port(other_port)
 			if res is StreamWeaverParameter:
-				if current_resource.pitch_multiplier:
+				if current_resource.pitch_multiplier == res:
 					return false
 				if not only_check:
 					current_resource.pitch_multiplier = res

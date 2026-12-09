@@ -58,6 +58,9 @@ func connect_to(other: GraphNode, other_port: int, this_port: int, only_check:bo
 				return true
 	return false
 
+func is_multi_input_port(port: int) -> bool:
+	return port == LEFT_PORT_INPUT_PARAMETERS
+
 func can_connect_to(other: GraphNode, other_port: int, this_port: int) -> bool:
 	return connect_to(other, other_port, this_port, true)
 

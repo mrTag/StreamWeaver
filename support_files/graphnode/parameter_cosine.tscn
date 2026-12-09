@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/StreamWeaver/graphnode/parameter_cosine_graph_node.gd" id="1_cos"]
+
+[node name="ParameterCosine" type="GraphNode"]
+offset_right = 200.0
+offset_bottom = 80.0
+title = "Parameter Cosine"
+slot/0/left_enabled = true
+slot/0/left_type = 1
+slot/0/left_color = Color(0.819608, 0.572549, 0, 1)
+slot/0/left_icon = null
+slot/0/right_enabled = true
+slot/0/right_type = 1
+slot/0/right_color = Color(0.819608, 0.572549, 0, 1)
+slot/0/right_icon = null
+slot/0/draw_stylebox = true
+script = ExtResource("1_cos")
+
+[node name="InputLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Input -> cos(x)"
