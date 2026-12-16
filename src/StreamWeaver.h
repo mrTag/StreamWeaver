@@ -317,6 +317,7 @@ protected:
 public:
     virtual ~StreamWeaverTriggerRuntimeInstance() = default;
     virtual void reset() {}
+    virtual void on_mix_gap(float gap_seconds) {}
 
     void add_triggerable(StreamWeaverRuntimeTriggerableInterface* triggerable) { triggerables.push_back(triggerable); }
     void trigger_all_triggerables()
@@ -519,6 +520,7 @@ public:
     ~StreamWeaverStreamRuntimeInstance() override = default;
     void trigger() override {}
     virtual void reset() {}
+    virtual void on_mix_gap(float gap_seconds) {}
     virtual float get_remaining_playback_time_s() const { return -1.0f; }
 
     const godot::AudioFrame* pull_audio(int32_t p_frames, uint32_t p_generation, bool &r_has_audio, int32_t *r_frames_produced = nullptr) {
@@ -882,7 +884,7 @@ class StreamWeaverAudioStreamPlayback : public godot::AudioStreamPlayback {
 	godot::HashMap<godot::StringName, StreamWeaverParameterRuntimeInstance*> input_parameters;
 	godot::HashMap<godot::StringName, StreamWeaverTriggerRuntimeInstance*> input_triggers;
 	godot::LocalVector<StreamWeaverTickInterface*> ticking_objects;
-	chrono_clock::time_point last_tick_time;
+	std::atomic<int64_t> last_mix_time_us{ 0 };
 
 	godot::HashMap<godot::Ref<StreamWeaverParameter>, StreamWeaverParameterRuntimeInstance*> all_parameters;
 	godot::HashMap<godot::Ref<StreamWeaverTrigger>, StreamWeaverTriggerRuntimeInstance*> all_triggers;
@@ -902,6 +904,18 @@ class StreamWeaverAudioStreamPlayback : public godot::AudioStreamPlayback {
 
 	godot::SpinLock mix_lock;
 public:
+	static constexpr int64_t MIX_STALE_THRESHOLD_US = 250000;
+	static constexpr float MIX_STALE_THRESHOLD_S = 0.25f;
+
+	static int64_t steady_now_us() {
+		return std::chrono::duration_cast<std::chrono::microseconds>(chrono_clock::now().time_since_epoch()).count();
+	}
+
+	[[nodiscard]] bool is_recently_mixed() const {
+		const int64_t last = last_mix_time_us.load(std::memory_order_acquire);
+		return last > 0 && (steady_now_us() - last) <= MIX_STALE_THRESHOLD_US;
+	}
+
 	~StreamWeaverAudioStreamPlayback() override;
 	[[nodiscard]] const StreamWeaverAudioStream& GetParent() const { return *parent_stream.ptr(); }
 

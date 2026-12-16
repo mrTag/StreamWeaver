@@ -41,6 +41,7 @@ public:
 		DroneSynthRuntimeInstance* parent = nullptr;
 		void trigger() override {
 			if (parent) {
+				parent->last_trigger_was_stop.store(true, std::memory_order_release);
 				parent->stop_triggered.store(true, std::memory_order_release);
 			}
 		}
@@ -53,19 +54,32 @@ public:
 
 	std::atomic<bool> start_triggered{ false };
 	std::atomic<bool> stop_triggered{ false };
+	std::atomic<bool> last_trigger_was_stop{ false };
 
 	std::vector<float> buf_l;
 	std::vector<float> buf_r;
 	float param_snapshot[drone_synth::PARAM_COUNT] = {};
 
 	void trigger() override {
+		last_trigger_was_stop.store(false, std::memory_order_release);
 		start_triggered.store(true, std::memory_order_release);
 	}
 
 	void reset() override {
 		start_triggered.store(false, std::memory_order_relaxed);
 		stop_triggered.store(false, std::memory_order_relaxed);
+		last_trigger_was_stop.store(false, std::memory_order_relaxed);
 		engine.reset();
+	}
+
+	void on_mix_gap(float gap_seconds) override {
+		const bool has_start = start_triggered.load(std::memory_order_acquire);
+		const bool has_stop = stop_triggered.load(std::memory_order_acquire);
+		if (has_stop && (!has_start || last_trigger_was_stop.load(std::memory_order_acquire))) {
+			reset();
+		} else if (has_start && has_stop) {
+			stop_triggered.store(false, std::memory_order_release);
+		}
 	}
 
 	int32_t mix_output_into_buffer(AudioFrame* p_buffer, int32_t p_frames) override {

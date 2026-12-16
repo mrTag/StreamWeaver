@@ -1042,11 +1042,39 @@ void StreamWeaverTriggerDelay::_bind_methods() {
 
 class StreamWeaverTriggerRuntimeInstanceDelay : public StreamWeaverTriggerRuntimeInstance, public StreamWeaverRuntimeTriggerableInterface, public StreamWeaverTickInterface {
 public:
+    static constexpr size_t MAX_PENDING_TRIGGERS = 64;
+
+    StreamWeaverAudioStreamPlayback* parent_playback = nullptr;
     float delay_time = 0;
     StreamWeaverParameterRuntimeInstance* multiplier_parameter_runtime_instance = nullptr;
     godot::LocalVector<float> pending_triggers;
 
+    void reset() override {
+        pending_triggers.clear();
+    }
+
+    void on_mix_gap(float gap_seconds) override {
+        if (multiplier_parameter_runtime_instance != nullptr) {
+            gap_seconds *= multiplier_parameter_runtime_instance->get_value();
+        }
+        if (gap_seconds <= 0.0f) {
+            return;
+        }
+        for (int i = static_cast<int>(pending_triggers.size()) - 1; i >= 0; --i) {
+            pending_triggers[i] -= gap_seconds;
+            if (pending_triggers[i] <= 0.0f) {
+                pending_triggers.remove_at(i);
+            }
+        }
+    }
+
     void trigger() override {
+        if (parent_playback && !parent_playback->is_recently_mixed()) {
+            return;
+        }
+        if (pending_triggers.size() >= MAX_PENDING_TRIGGERS) {
+            pending_triggers.remove_at(0);
+        }
         pending_triggers.push_back(delay_time);
     }
 
@@ -1072,6 +1100,7 @@ public:
 
 StreamWeaverTriggerRuntimeInstance* StreamWeaverTriggerDelay::create_runtime_instance(StreamWeaverAudioStreamPlayback* from_playback) {
     StreamWeaverTriggerRuntimeInstanceDelay* instance = memnew(StreamWeaverTriggerRuntimeInstanceDelay);
+    instance->parent_playback = from_playback;
     instance->delay_time = delay_time;
     if (input_trigger.is_valid()) {
         auto input_trigger_runtime_instance = from_playback->get_trigger_runtime_instance(input_trigger);
@@ -1112,8 +1141,19 @@ public:
     float remaining_to_next_tick = 0;
     StreamWeaverParameterRuntimeInstance* multiplier_parameter_runtime_instance = nullptr;
 
+    void reset() override {
+        remaining_to_next_tick = base_trigger_rate;
+    }
+
+    void on_mix_gap(float gap_seconds) override {
+        remaining_to_next_tick = base_trigger_rate;
+    }
+
     void tick( float delta_time ) override
     {
+        if (base_trigger_rate <= 0.0f) {
+            return;
+        }
         if (multiplier_parameter_runtime_instance != nullptr)
         {
             delta_time *= multiplier_parameter_runtime_instance->get_value();
@@ -1216,6 +1256,9 @@ void StreamWeaverStreamRandomize::_bind_methods() {
 }
 class ParameterizedOutputRandomizeRuntimeInstance : public StreamWeaverProducerRuntimeInstanceBase {
 public:
+	static constexpr size_t MAX_CONCURRENT_INPUTS = 32;
+
+	StreamWeaverAudioStreamPlayback* parent_playback = nullptr;
 	float randomize_pitch = 1;
 	float randomize_volume = 0;
 	Ref<RandomNumberGenerator> randomizer;
@@ -1224,12 +1267,17 @@ public:
 
 	struct RuntimeInputData {
 		Ref<AudioStreamPlayback> playback;
-		float pitch_offset;
-		float volume_offset;
+		float pitch_offset = 0.0f;
+		float volume_offset = 0.0f;
+		double stream_length = 0.0;
+		int64_t triggered_at_us = 0;
+		bool has_mixed = false;
 	};
 	LocalVector<RuntimeInputData> currently_playing_inputs;
 	void trigger() override {
 		if (inputs.is_empty())
+			return;
+		if (parent_playback && !parent_playback->is_recently_mixed())
 			return;
 		int input_index = randomizer->randi_range(0, inputs.size()-1);
 		// super simple way to not play the same sound twice in a row:
@@ -1240,7 +1288,8 @@ public:
 		if (inputs[input_index].is_null() || inputs[input_index]->GetAudioStream().is_null()) {
 			return;
 		}
-		auto playback = inputs[input_index]->GetAudioStream()->instantiate_playback();
+		auto audio_stream = inputs[input_index]->GetAudioStream();
+		auto playback = audio_stream->instantiate_playback();
 		if (playback.is_null()) {
 			return;
 		}
@@ -1249,10 +1298,44 @@ public:
 		runtime_input.playback = playback;
 		runtime_input.pitch_offset = randomizer->randf_range(-randomize_pitch, randomize_pitch);
 		runtime_input.volume_offset = randomizer->randf_range(-randomize_volume, randomize_volume);
+		runtime_input.stream_length = audio_stream->get_length();
+		runtime_input.triggered_at_us = StreamWeaverAudioStreamPlayback::steady_now_us();
+		runtime_input.has_mixed = false;
+		if (currently_playing_inputs.size() >= MAX_CONCURRENT_INPUTS) {
+			if (currently_playing_inputs[0].playback.is_valid()) {
+				currently_playing_inputs[0].playback->stop();
+			}
+			currently_playing_inputs.remove_at(0);
+		}
 		currently_playing_inputs.push_back(runtime_input);
 	}
 	void reset() override {
 		currently_playing_inputs.clear();
+	}
+
+	void on_mix_gap(float gap_seconds) override {
+		const int64_t now_us = StreamWeaverAudioStreamPlayback::steady_now_us();
+		for (int i = static_cast<int>(currently_playing_inputs.size()) - 1; i >= 0; --i) {
+			auto& cpi = currently_playing_inputs[i];
+			if (!cpi.playback.is_valid()) {
+				currently_playing_inputs.remove_at(i);
+				continue;
+			}
+			if (!cpi.has_mixed) {
+				if ((now_us - cpi.triggered_at_us) > StreamWeaverAudioStreamPlayback::MIX_STALE_THRESHOLD_US) {
+					cpi.playback->stop();
+					currently_playing_inputs.remove_at(i);
+				}
+				continue;
+			}
+			const double target_pos = cpi.playback->get_playback_position() + static_cast<double>(gap_seconds);
+			if (cpi.stream_length <= 0.0 || target_pos >= cpi.stream_length) {
+				cpi.playback->stop();
+				currently_playing_inputs.remove_at(i);
+			} else {
+				cpi.playback->seek(target_pos);
+			}
+		}
 	}
 
 	Ref<AudioBuffer> mix_buffer;
@@ -1263,6 +1346,7 @@ public:
 			return 0;
 		}
 		PROFILE_FUNCTION();
+		const int64_t now_us = StreamWeaverAudioStreamPlayback::steady_now_us();
 		ensure_audio_buffer(mix_buffer, p_frames);
 		const auto *mixed_input = reinterpret_cast<const AudioFrame *>(mix_buffer->get_data_address());
 		size_t current_input_index = 0;
@@ -1276,6 +1360,12 @@ public:
 		        currently_playing_inputs.remove_at(current_input_index);
 		        continue;
 		    }
+		    if (!cpi.has_mixed && (now_us - cpi.triggered_at_us) > StreamWeaverAudioStreamPlayback::MIX_STALE_THRESHOLD_US) {
+		        cpi.playback->stop();
+		        currently_playing_inputs.remove_at(current_input_index);
+		        continue;
+		    }
+		    cpi.has_mixed = true;
 			int num_frames_mixed = cpi.playback->mix_audio_buffer(mix_buffer, pitch + cpi.pitch_offset, p_frames);
 			if (num_frames_mixed > max_frames_mixed) {
 				max_frames_mixed = num_frames_mixed;
@@ -1300,6 +1390,7 @@ public:
 StreamWeaverProducerRuntimeInstanceBase *StreamWeaverStreamRandomize::create_runtime_instance(StreamWeaverAudioStreamPlayback* from_playback) {
 	PROFILE_FUNCTION();
 	auto* instance = memnew(ParameterizedOutputRandomizeRuntimeInstance);
+	instance->parent_playback = from_playback;
     initialize_runtime_instance_base( instance, from_playback );
 	instance->randomize_pitch = randomize_pitch_offset;
 	instance->randomize_volume = randomize_volume_offset;
@@ -2392,6 +2483,7 @@ public:
 
 	std::atomic<bool> start_triggered{ false };
 	std::atomic<bool> stop_triggered{ false };
+	std::atomic<bool> last_trigger_was_stop{ false };
 	uint32_t internal_sub_generation = 0;
 
 	inline uint32_t next_generation(uint32_t p_generation) {
@@ -2402,8 +2494,10 @@ public:
 		bool is_stop = false;
 		void trigger() override {
 			if (is_stop) {
+				parent->last_trigger_was_stop.store(true, std::memory_order_release);
 				parent->stop_triggered.store(true, std::memory_order_release);
 			} else {
+				parent->last_trigger_was_stop.store(false, std::memory_order_release);
 				parent->start_triggered.store(true, std::memory_order_release);
 			}
 		}
@@ -2412,6 +2506,7 @@ public:
 	TriggerReceiver stop_receiver;
 
 	void trigger() override {
+		last_trigger_was_stop.store(false, std::memory_order_release);
 		start_triggered.store(true, std::memory_order_release);
 	}
 
@@ -2426,6 +2521,19 @@ public:
 		declick_pending = false;
 		start_triggered.store(false, std::memory_order_relaxed);
 		stop_triggered.store(false, std::memory_order_relaxed);
+		last_trigger_was_stop.store(false, std::memory_order_relaxed);
+	}
+
+	void on_mix_gap(float gap_seconds) override {
+		const bool has_start = start_triggered.load(std::memory_order_acquire);
+		const bool has_stop = stop_triggered.load(std::memory_order_acquire);
+		if (has_stop && (!has_start || last_trigger_was_stop.load(std::memory_order_acquire))) {
+			reset();
+		} else if (has_start && has_stop) {
+			stop_triggered.store(false, std::memory_order_release);
+		} else if (state == STATE_OUTRO && !has_start) {
+			reset();
+		}
 	}
 
 	StreamWeaverStreamRuntimeInstance* active_runtime() const {
@@ -2931,7 +3039,7 @@ void StreamWeaverAudioStreamPlayback::initialize(Ref<StreamWeaverAudioStream> pa
     if (dummy_playback.is_null()) {
         dummy_playback.instantiate();
     }
-    last_tick_time = chrono_clock::now();
+    last_mix_time_us.store(0, std::memory_order_relaxed);
 }
 
 void StreamWeaverAudioStreamPlayback::set_parameter(StringName parameter_name, float value) {
@@ -2952,6 +3060,7 @@ void StreamWeaverAudioStreamPlayback::trigger(StringName trigger) {
 void StreamWeaverAudioStreamPlayback::_start(double p_from_pos) {
 	SpinLockGuard guard(mix_lock);
 	active = true;
+	last_mix_time_us.store(steady_now_us(), std::memory_order_release);
     for (auto stream_runtime : master_stream_runtimes) {
         if (stream_runtime) {
             stream_runtime->reset();
@@ -2970,6 +3079,7 @@ void StreamWeaverAudioStreamPlayback::_start(double p_from_pos) {
 
 void StreamWeaverAudioStreamPlayback::_stop() {
 	active = false;
+	last_mix_time_us.store(0, std::memory_order_release);
 }
 
 bool StreamWeaverAudioStreamPlayback::_is_playing() const {
@@ -2981,13 +3091,37 @@ int32_t StreamWeaverAudioStreamPlayback::_mix(AudioFrame *p_buffer, float p_rate
 	if (!active) {
 		return 0;
 	}
-    auto now = chrono_clock::now();
-    float delta = fseconds(now - last_tick_time).count();
-    last_tick_time = now;
+    const int64_t now_us = steady_now_us();
+    const int64_t prev_us = last_mix_time_us.exchange(now_us, std::memory_order_acq_rel);
+    const float wall_gap_s = (prev_us > 0 && now_us > prev_us)
+        ? static_cast<float>(now_us - prev_us) * 1e-6f
+        : 0.0f;
+
+    float mix_rate = 48000.0f;
+    if (AudioServer::get_singleton()) {
+        const float sr = AudioServer::get_singleton()->get_mix_rate();
+        if (sr > 0.0f) {
+            mix_rate = sr;
+        }
+    }
+    const float audio_delta = static_cast<float>(p_frames) / mix_rate;
+
     {
         SpinLockGuard guard(mix_lock);
+        if (wall_gap_s > MIX_STALE_THRESHOLD_S) {
+            for (auto& [trig_res, trig_inst] : all_triggers) {
+                if (trig_inst) {
+                    trig_inst->on_mix_gap(wall_gap_s);
+                }
+            }
+            for (auto& [stream_res, stream_inst] : all_streams) {
+                if (stream_inst) {
+                    stream_inst->on_mix_gap(wall_gap_s);
+                }
+            }
+        }
         for (auto ticker : ticking_objects) {
-            ticker->tick(delta);
+            ticker->tick(audio_delta);
         }
     }
 
