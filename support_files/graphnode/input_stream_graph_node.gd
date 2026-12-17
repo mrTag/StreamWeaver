@@ -5,17 +5,25 @@ var current_resource: StreamWeaverInputStream
 
 @onready var name_edit = %NameEdit
 @onready var resource_picker = %ResourcePicker
+@onready var edit_resource_button: Button = %EditResourceButton
 
 func _ready():
 	name_edit.text_changed.connect(_on_name_changed)
-	resource_picker.resource_changed.connect(_on_resource_changed)
+	if resource_picker is EditorResourcePicker:
+		resource_picker.resource_changed.connect(_on_resource_changed)
+		resource_picker.resource_selected.connect(_on_resource_selected)
+	if edit_resource_button:
+		edit_resource_button.pressed.connect(_on_edit_resource_pressed)
 	dragged.connect(_on_dragged)
 
 func initialize(res: StreamWeaverInputStream):
 	current_resource = res
 	
 	name_edit.text = current_resource.input_name
-	resource_picker.edited_resource = current_resource.audio_stream
+	if resource_picker is EditorResourcePicker:
+		resource_picker.edited_resource = current_resource.audio_stream
+	if edit_resource_button:
+		edit_resource_button.disabled = current_resource.audio_stream == null
 	position_offset = current_resource.graph_node_position
 
 static func create_new_resource(audio_stream_resource: StreamWeaverAudioStream) -> StreamWeaverInputStream:
@@ -63,6 +71,14 @@ func _on_resource_changed(resource: AudioStream):
 		undo_redo.add_undo_method(self, "_update_ui")
 		undo_redo.commit_action()
 
+func _on_resource_selected(resource: Resource, _inspect: bool):
+	if resource and Engine.is_editor_hint():
+		EditorInterface.edit_resource(resource)
+
+func _on_edit_resource_pressed():
+	if current_resource and current_resource.audio_stream and Engine.is_editor_hint():
+		EditorInterface.edit_resource(current_resource.audio_stream)
+
 func _on_dragged(_from:Vector2, to:Vector2):
 	if current_resource and current_resource.graph_node_position != to:
 		var undo_redo = EditorInterface.get_editor_undo_redo()
@@ -77,6 +93,8 @@ func _update_ui():
 	if current_resource:
 		if name_edit.text != current_resource.input_name:
 			name_edit.text = current_resource.input_name
-		if resource_picker.edited_resource != current_resource.audio_stream:
+		if resource_picker is EditorResourcePicker and resource_picker.edited_resource != current_resource.audio_stream:
 			resource_picker.edited_resource = current_resource.audio_stream
+		if edit_resource_button:
+			edit_resource_button.disabled = current_resource.audio_stream == null
 		current_resource.emit_changed()

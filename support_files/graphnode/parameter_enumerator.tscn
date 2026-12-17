@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/StreamWeaver/graphnode/parameter_enumerator_graph_node.gd" id="1_enum"]
+
+[node name="ParameterEnumerator" type="GraphNode"]
+offset_right = 280.0
+offset_bottom = 140.0
+title = "Parameter Enumerator"
+slot/0/left_enabled = true
+slot/0/left_type = 1
+slot/0/left_color = Color(0.819608, 0.572549, 0, 1)
+slot/0/left_icon = null
+slot/0/right_enabled = false
+slot/0/right_type = 0
+slot/0/right_color = Color(1, 1, 1, 1)
+slot/0/right_icon = null
+slot/0/draw_stylebox = true
+slot/1/left_enabled = false
+slot/1/left_type = 0
+slot/1/left_color = Color(1, 1, 1, 1)
+slot/1/left_icon = null
+slot/1/right_enabled = false
+slot/1/right_type = 0
+slot/1/right_color = Color(1, 1, 1, 1)
+slot/1/right_icon = null
+slot/1/draw_stylebox = true
+script = ExtResource("1_enum")
+
+[node name="HeaderRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="InputLabel" type="Label" parent="HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Value"
+
+[node name="StartIndexSpinBox" type="SpinBox" parent="HeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+min_value = -1000.0
+max_value = 1000.0
+rounded = true
+allow_greater = true
+allow_lesser = true
+prefix = "Start:"
+
+[node name="AddEnumButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "+ Add Enum"

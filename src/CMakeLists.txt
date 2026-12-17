@@ -18,6 +18,10 @@ target_sources( ${PROJECT_NAME}
         DroneSynthNode.h
         AudioEffectNode.cpp
         AudioEffectNode.h
+        LazyAudioLoader.cpp
+        LazyAudioLoader.h
+        MusicNodes.cpp
+        MusicNodes.h
         RegisterExtension.cpp
 )
 

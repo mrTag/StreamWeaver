@@ -25,6 +25,7 @@ func _ready():
 	name_edit.text_changed.connect(_on_name_changed)
 	base_volume.value_changed.connect(_on_base_volume_changed)
 	patch_picker.resource_changed.connect(_on_patch_changed)
+	patch_picker.resource_selected.connect(func(_res: Resource, _inspect: bool): _on_edit_patch_pressed())
 	edit_patch_button.pressed.connect(_on_edit_patch_pressed)
 	dragged.connect(_on_dragged)
 	_populate_expose_menu()

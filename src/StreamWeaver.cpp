@@ -1,4 +1,5 @@
 #include "StreamWeaver.h"
+#include "LazyAudioLoader.h"
 
 #include "godot_cpp/classes/audio_server.hpp"
 #include "godot_cpp/classes/random_number_generator.hpp"
@@ -43,6 +44,32 @@ public:
 				is_playing = true;
 			}
 		}
+	}
+	void activate() override {
+		reset();
+	}
+	void activate_with_offset(float p_normalized_offset) override {
+		if (audio_stream.is_valid()) {
+			playback = audio_stream->instantiate_playback();
+			if (playback.is_valid()) {
+				double len = audio_stream->get_length();
+				double pos = (p_normalized_offset >= 0.0f && len > 0.0)
+					? static_cast<double>(Math::clamp(p_normalized_offset, 0.0f, 0.99f)) * len
+					: 0.0;
+				playback->start(pos);
+				is_playing = true;
+			}
+		}
+	}
+	void deactivate() override {
+		if (playback.is_valid()) {
+			playback->stop();
+			playback.unref();
+		}
+		is_playing = false;
+	}
+	bool is_finished() const override {
+		return !is_playing;
 	}
 	float get_remaining_playback_time_s() const override {
 		if (!is_playing || playback.is_null() || audio_stream.is_null()) {
@@ -910,7 +937,7 @@ void StreamWeaverTriggerFilterConditionalParameter::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_value"), &StreamWeaverTriggerFilterConditionalParameter::GetValue);
 	ClassDB::bind_method(D_METHOD("set_value", "value"), &StreamWeaverTriggerFilterConditionalParameter::SetValue);
 
-	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "parameter", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverParameterInput"), "set_parameter", "get_parameter");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "parameter", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverParameter"), "set_parameter", "get_parameter");
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "input_trigger", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverTrigger"), "set_input_trigger", "get_input_trigger");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "comparison_type", PROPERTY_HINT_ENUM, "EQ,LT,GT,LTE,GTE,NEQ"), "set_comparison_type", "get_comparison_type");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "value"), "set_value", "get_value");
@@ -977,8 +1004,8 @@ void StreamWeaverTriggerConditionalParameterRange::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_max_value"), &StreamWeaverTriggerConditionalParameterRange::GetMaxValue);
 	ClassDB::bind_method(D_METHOD("set_max_value", "max_value"), &StreamWeaverTriggerConditionalParameterRange::SetMaxValue);
 
-	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "parameter", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverParameterInput"), "set_parameter", "get_parameter");
-    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "input_trigger", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverTriggerInput"), "set_input_trigger", "get_input_trigger");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "parameter", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverParameter"), "set_parameter", "get_parameter");
+    ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "input_trigger", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverTrigger"), "set_input_trigger", "get_input_trigger");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "min_value"), "set_min_value", "get_min_value");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "max_value"), "set_max_value", "get_max_value");
 }
@@ -1126,10 +1153,13 @@ void StreamWeaverTriggerMetronome::_bind_methods()
 {
     ClassDB::bind_method(D_METHOD("get_base_trigger_rate"), &StreamWeaverTriggerMetronome::GetBaseTriggerRate);
     ClassDB::bind_method(D_METHOD("set_base_trigger_rate", "base_trigger_rate"), &StreamWeaverTriggerMetronome::SetBaseTriggerRate);
+    ClassDB::bind_method(D_METHOD("get_max_trigger_rate"), &StreamWeaverTriggerMetronome::GetMaxTriggerRate);
+    ClassDB::bind_method(D_METHOD("set_max_trigger_rate", "max_trigger_rate"), &StreamWeaverTriggerMetronome::SetMaxTriggerRate);
     ClassDB::bind_method(D_METHOD("get_multiplier_parameter"), &StreamWeaverTriggerMetronome::GetMultiplierParameter);
     ClassDB::bind_method(D_METHOD("set_multiplier_parameter", "multiplier_parameter"), &StreamWeaverTriggerMetronome::SetMultiplierParameter);
 
     ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "base_trigger_rate"), "set_base_trigger_rate", "get_base_trigger_rate");
+    ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "max_trigger_rate"), "set_max_trigger_rate", "get_max_trigger_rate");
     ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "multiplier_parameter", PROPERTY_HINT_RESOURCE_TYPE, "StreamWeaverParameter"), "set_multiplier_parameter", "get_multiplier_parameter");
 }
 
@@ -1137,16 +1167,25 @@ class StreamWeaverTriggerRuntimeInstanceMetronome : public StreamWeaverTriggerRu
 {
 public:
     ~StreamWeaverTriggerRuntimeInstanceMetronome() override = default;
-    float base_trigger_rate;
-    float remaining_to_next_tick = 0;
+    float base_trigger_rate = 1.0f;
+    float max_trigger_rate = 0.0f;
+    float remaining_to_next_tick = 0.0f;
+    Ref<RandomNumberGenerator> rng;
     StreamWeaverParameterRuntimeInstance* multiplier_parameter_runtime_instance = nullptr;
 
+    float pick_interval() {
+        if (max_trigger_rate > base_trigger_rate && rng.is_valid()) {
+            return rng->randf_range(base_trigger_rate, max_trigger_rate);
+        }
+        return base_trigger_rate;
+    }
+
     void reset() override {
-        remaining_to_next_tick = base_trigger_rate;
+        remaining_to_next_tick = pick_interval();
     }
 
     void on_mix_gap(float gap_seconds) override {
-        remaining_to_next_tick = base_trigger_rate;
+        remaining_to_next_tick = pick_interval();
     }
 
     void tick( float delta_time ) override
@@ -1165,7 +1204,7 @@ public:
         while (remaining_to_next_tick <= 0)
         {
             trigger_all_triggerables();
-            remaining_to_next_tick += base_trigger_rate;
+            remaining_to_next_tick += pick_interval();
         }
     }
 };
@@ -1179,7 +1218,10 @@ StreamWeaverTriggerRuntimeInstance *StreamWeaverTriggerMetronome::create_runtime
         runtime_instance->multiplier_parameter_runtime_instance = from_playback->get_parameter_runtime_instance(multiplier_parameter);
     }
     runtime_instance->base_trigger_rate = base_trigger_rate;
-    runtime_instance->remaining_to_next_tick = base_trigger_rate;
+    runtime_instance->max_trigger_rate = max_trigger_rate;
+    runtime_instance->rng.instantiate();
+    runtime_instance->rng->randomize();
+    runtime_instance->remaining_to_next_tick = runtime_instance->pick_interval();
 
     from_playback->add_ticking( runtime_instance );
     return runtime_instance;
@@ -1417,10 +1459,45 @@ void StreamWeaverStreamLooping::_bind_methods() {
 
 class ParameterizedOutputLoopingRuntimeInstance : public StreamWeaverProducerRuntimeInstanceBase {
 public:
+    Ref<StreamWeaverInputStream> source_input;
     Ref<AudioStreamPlayback> playback;
     Ref<AudioBuffer> mix_buffer;
+    bool deactivated = false;
 
 	void trigger() override {
+	}
+
+	void ensure_playback(float p_normalized_offset = -1.0f) {
+		if (playback.is_null() && source_input.is_valid() && source_input->GetAudioStream().is_valid()) {
+			Ref<AudioStream> as = source_input->GetAudioStream();
+			playback = as->instantiate_playback();
+			if (playback.is_valid()) {
+				double len = as->get_length();
+				double pos = (p_normalized_offset >= 0.0f && len > 0.0)
+					? static_cast<double>(Math::clamp(p_normalized_offset, 0.0f, 0.99f)) * len
+					: 0.0;
+				playback->start(pos);
+			}
+		}
+	}
+
+	void activate() override {
+		deactivated = false;
+		ensure_playback();
+	}
+
+	void activate_with_offset(float p_normalized_offset) override {
+		deactivated = false;
+		playback.unref();
+		ensure_playback(p_normalized_offset);
+	}
+
+	void deactivate() override {
+		deactivated = true;
+		if (playback.is_valid()) {
+			playback->stop();
+			playback.unref();
+		}
 	}
 
 	void reset() override {
@@ -1430,6 +1507,12 @@ public:
 	}
 
 	int32_t mix_output_into_buffer(AudioFrame *p_buffer, int32_t p_frames) override {
+	    if (deactivated) {
+	        return 0;
+	    }
+	    if (!playback.is_valid()) {
+	        ensure_playback();
+	    }
 	    if (!playback.is_valid())
 	    {
 	        return 0;
@@ -1458,14 +1541,7 @@ public:
 StreamWeaverProducerRuntimeInstanceBase *StreamWeaverStreamLooping::create_runtime_instance(StreamWeaverAudioStreamPlayback* from_playback) {
 	auto* instance = memnew(ParameterizedOutputLoopingRuntimeInstance);
     initialize_runtime_instance_base( instance, from_playback );
-    if (input_stream.is_valid() && input_stream->GetAudioStream().is_valid())
-    {
-        instance->playback = input_stream->GetAudioStream()->instantiate_playback();
-        if (instance->playback.is_valid())
-        {
-            instance->playback->start();
-        }
-    }
+    instance->source_input = input_stream;
 	return instance;
 }
 
@@ -2446,6 +2522,9 @@ public:
 
 	State state = STATE_IDLE;
 	bool stop_pending_flag = false;
+	bool has_start_trigger = false;
+	bool loop_preloaded = false;
+	bool outro_preloaded = false;
 
 	StreamWeaverStreamRuntimeInstance* crossfade_from = nullptr;
 	StreamWeaverStreamRuntimeInstance* crossfade_to = nullptr;
@@ -2513,6 +2592,8 @@ public:
 	void reset() override {
 		state = STATE_IDLE;
 		stop_pending_flag = false;
+		loop_preloaded = false;
+		outro_preloaded = false;
 		crossfade_pos = 0;
 		crossfade_from = nullptr;
 		crossfade_to = nullptr;
@@ -2522,6 +2603,61 @@ public:
 		start_triggered.store(false, std::memory_order_relaxed);
 		stop_triggered.store(false, std::memory_order_relaxed);
 		last_trigger_was_stop.store(false, std::memory_order_relaxed);
+	}
+
+	void activate() override {
+		if (!has_start_trigger) {
+			stop_triggered.store(false, std::memory_order_release);
+			last_trigger_was_stop.store(false, std::memory_order_release);
+			start_triggered.store(true, std::memory_order_release);
+			// Begin async loading of the initial slice right away so is_ready() progresses.
+			StreamWeaverStreamRuntimeInstance* first = runtime_intro ? runtime_intro : runtime_loop;
+			if (first) {
+				first->activate();
+			}
+		}
+	}
+
+	void deactivate() override {
+		reset();
+		if (runtime_intro) runtime_intro->deactivate();
+		if (runtime_loop) runtime_loop->deactivate();
+		if (runtime_outro) runtime_outro->deactivate();
+	}
+
+	void request_stop() override {
+		last_trigger_was_stop.store(true, std::memory_order_release);
+		stop_triggered.store(true, std::memory_order_release);
+		if (runtime_outro && !outro_preloaded) {
+			runtime_outro->activate();
+			outro_preloaded = true;
+		}
+	}
+
+	bool is_ready() const override {
+		if (has_written_frame) {
+			return true;
+		}
+		if (state == STATE_IDLE && start_triggered.load(std::memory_order_acquire)) {
+			StreamWeaverStreamRuntimeInstance* first = runtime_intro ? runtime_intro : runtime_loop;
+			return first ? first->is_ready() : true;
+		}
+		StreamWeaverStreamRuntimeInstance* cur = active_runtime();
+		return cur ? cur->is_ready() : true;
+	}
+
+	bool is_finished() const override {
+		return state == STATE_IDLE && !start_triggered.load(std::memory_order_acquire);
+	}
+
+	float get_remaining_playback_time_s() const override {
+		if (state == STATE_IDLE) {
+			return 0.0f;
+		}
+		if (state == STATE_OUTRO && runtime_outro) {
+			return runtime_outro->get_remaining_playback_time_s();
+		}
+		return -1.0f;
 	}
 
 	void on_mix_gap(float gap_seconds) override {
@@ -2566,17 +2702,29 @@ public:
 		state = STATE_CROSSFADE;
 	}
 
-	static void start_slice(StreamWeaverStreamRuntimeInstance* slice) {
+	void start_slice(StreamWeaverStreamRuntimeInstance* slice, bool already_activated = false) {
 		if (slice) {
+			if (!already_activated) {
+				slice->activate();
+			}
 			slice->reset();
 			slice->trigger();
+		}
+	}
+
+	void deactivate_if_unused(StreamWeaverStreamRuntimeInstance* old_slice, StreamWeaverStreamRuntimeInstance* keep_a, StreamWeaverStreamRuntimeInstance* keep_b = nullptr) {
+		if (old_slice && old_slice != keep_a && old_slice != keep_b) {
+			old_slice->deactivate();
+			if (old_slice == runtime_loop) loop_preloaded = false;
+			if (old_slice == runtime_outro) outro_preloaded = false;
 		}
 	}
 
 	void begin_stop_transition() {
 		StreamWeaverStreamRuntimeInstance* active = active_runtime();
 		if (runtime_outro) {
-			start_slice(runtime_outro);
+			start_slice(runtime_outro, outro_preloaded);
+			outro_preloaded = false;
 			start_crossfade(active, runtime_outro, STATE_OUTRO);
 		} else {
 			start_crossfade(active, nullptr, STATE_IDLE);
@@ -2584,21 +2732,28 @@ public:
 	}
 
 	void on_intro_finished() {
+		StreamWeaverStreamRuntimeInstance* prev = runtime_intro;
 		if (stop_pending_flag) {
 			stop_pending_flag = false;
 			if (runtime_outro) {
-				start_slice(runtime_outro);
+				start_slice(runtime_outro, outro_preloaded);
+				outro_preloaded = false;
 				state = STATE_OUTRO;
 				if (has_written_frame) declick_pending = true;
+				deactivate_if_unused(prev, runtime_outro);
 			} else {
 				state = STATE_IDLE;
+				deactivate_if_unused(prev, nullptr);
 			}
 		} else if (runtime_loop) {
-			start_slice(runtime_loop);
+			start_slice(runtime_loop, loop_preloaded);
+			loop_preloaded = false;
 			state = STATE_LOOP;
 			if (has_written_frame) declick_pending = true;
+			deactivate_if_unused(prev, runtime_loop);
 		} else {
 			state = STATE_IDLE;
+			deactivate_if_unused(prev, nullptr);
 		}
 	}
 
@@ -2671,19 +2826,35 @@ public:
 					on_intro_finished();
 					continue;
 				}
+				if (!runtime_intro->is_ready()) {
+					memset(out, 0, sizeof(AudioFrame) * chunk);
+					frames_written += chunk;
+					break;
+				}
+				float rem_s = runtime_intro->get_remaining_playback_time_s();
+				if (rem_s >= 0.0f && rem_s <= crossfade_time + 1.0f) {
+					if (stop_pending_flag && runtime_outro && !outro_preloaded) {
+						runtime_outro->activate();
+						outro_preloaded = true;
+					} else if (!stop_pending_flag && runtime_loop && !loop_preloaded) {
+						runtime_loop->activate();
+						loop_preloaded = true;
+					}
+				}
 				if (transition_mode == StreamWeaverStream3Slice::TRANSITION_CROSSFADE) {
-					float rem_s = runtime_intro->get_remaining_playback_time_s();
 					if (rem_s >= 0.0f && rem_s <= crossfade_time) {
 						if (stop_pending_flag) {
 							stop_pending_flag = false;
 							if (runtime_outro) {
-								start_slice(runtime_outro);
+								start_slice(runtime_outro, outro_preloaded);
+								outro_preloaded = false;
 								start_crossfade(runtime_intro, runtime_outro, STATE_OUTRO);
 							} else {
 								start_crossfade(runtime_intro, nullptr, STATE_IDLE);
 							}
 						} else if (runtime_loop) {
-							start_slice(runtime_loop);
+							start_slice(runtime_loop, loop_preloaded);
+							loop_preloaded = false;
 							start_crossfade(runtime_intro, runtime_loop, STATE_LOOP);
 						} else {
 							start_crossfade(runtime_intro, nullptr, STATE_IDLE);
@@ -2710,6 +2881,11 @@ public:
 					state = STATE_IDLE;
 					break;
 				}
+				if (!runtime_loop->is_ready()) {
+					memset(out, 0, sizeof(AudioFrame) * chunk);
+					frames_written += chunk;
+					break;
+				}
 				bool has_audio = false;
 				int32_t produced = 0;
 				const AudioFrame *src = runtime_loop->pull_audio(chunk, next_generation(p_generation), has_audio, &produced);
@@ -2722,11 +2898,17 @@ public:
 					frames_written += to_write;
 				}
 				if (produced < chunk) {
+					deactivate_if_unused(runtime_loop, nullptr);
 					state = STATE_IDLE;
 				}
 			} else if (state == STATE_OUTRO) {
 				if (!runtime_outro) {
 					state = STATE_IDLE;
+					break;
+				}
+				if (!runtime_outro->is_ready()) {
+					memset(out, 0, sizeof(AudioFrame) * chunk);
+					frames_written += chunk;
 					break;
 				}
 				bool has_audio = false;
@@ -2741,9 +2923,31 @@ public:
 					frames_written += to_write;
 				}
 				if (produced < chunk) {
+					deactivate_if_unused(runtime_outro, nullptr);
 					state = STATE_IDLE;
 				}
 			} else if (state == STATE_CROSSFADE) {
+				if (crossfade_to && !crossfade_to->is_ready()) {
+					// Keep playing outgoing slice while incoming lazy slice finishes loading.
+					if (crossfade_from && crossfade_from->is_ready()) {
+						bool has_from = false;
+						int32_t produced_from = 0;
+						const AudioFrame *src_from = crossfade_from->pull_audio(chunk, next_generation(p_generation), has_from, &produced_from);
+						int32_t to_write = Math::min(chunk, produced_from);
+						if (has_from && src_from && to_write > 0) {
+							for (int32_t i = 0; i < to_write; ++i) out[i] = src_from[i];
+							apply_declick_to_out(out, to_write);
+							frames_written += to_write;
+						} else {
+							memset(out, 0, sizeof(AudioFrame) * chunk);
+							frames_written += chunk;
+						}
+					} else {
+						memset(out, 0, sizeof(AudioFrame) * chunk);
+						frames_written += chunk;
+					}
+					break;
+				}
 				int32_t remaining_fade = crossfade_total_frames - crossfade_pos;
 				int32_t fade_chunk = Math::min(chunk, remaining_fade);
 
@@ -2776,9 +2980,12 @@ public:
 				frames_written += fade_chunk;
 
 				if (crossfade_pos >= crossfade_total_frames) {
+					StreamWeaverStreamRuntimeInstance* finished_from = crossfade_from;
+					StreamWeaverStreamRuntimeInstance* active_to = crossfade_to;
 					state = crossfade_target_state;
 					crossfade_from = nullptr;
 					crossfade_to = nullptr;
+					deactivate_if_unused(finished_from, active_to);
 				}
 			}
 		}
@@ -2811,6 +3018,7 @@ StreamWeaverStreamRuntimeInstance* StreamWeaverStream3Slice::create_runtime_inst
 		auto* trig = from_playback->get_trigger_runtime_instance(start_trigger);
 		if (trig) {
 			trig->add_triggerable(&instance->start_receiver);
+			instance->has_start_trigger = true;
 		}
 	}
 	if (stop_trigger.is_valid()) {
@@ -2895,11 +3103,18 @@ String StreamWeaverAudioStream::_get_stream_name() const {
 // -------------------- StreamWeaverAudioStreamPlayback --------------------
 void StreamWeaverAudioStreamPlayback::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_parameter", "parameter_name", "parameter_value"), &StreamWeaverAudioStreamPlayback::set_parameter);
+	ClassDB::bind_method(D_METHOD("get_parameter", "parameter_name"), &StreamWeaverAudioStreamPlayback::get_parameter);
+	ClassDB::bind_method(D_METHOD("is_producing_audio"), &StreamWeaverAudioStreamPlayback::is_producing_audio);
 	ClassDB::bind_method(D_METHOD("trigger", "trigger"), &StreamWeaverAudioStreamPlayback::trigger);
 }
 
 StreamWeaverAudioStreamPlayback::~StreamWeaverAudioStreamPlayback()
 {
+    for (auto stream_runtime : master_stream_runtimes) {
+        if (stream_runtime) {
+            stream_runtime->deactivate();
+        }
+    }
     for (auto& [stream, stream_instance] : all_streams)
     {
         if (stream.is_valid() && stream_instance) {
@@ -2918,6 +3133,7 @@ StreamWeaverAudioStreamPlayback::~StreamWeaverAudioStreamPlayback()
             trigger->release_runtime_instance( trigger_instance );
         }
     }
+    StreamWeaverLazyLoader::get_singleton()->unregister_playback();
 }
 
 StreamWeaverParameterRuntimeInstance *StreamWeaverAudioStreamPlayback::
@@ -2993,6 +3209,7 @@ StreamWeaverStreamRuntimeInstance *StreamWeaverAudioStreamPlayback::get_stream_r
 
 void StreamWeaverAudioStreamPlayback::initialize(Ref<StreamWeaverAudioStream> parent) {
 	PROFILE_FUNCTION();
+	StreamWeaverLazyLoader::get_singleton()->register_playback();
 	parent_stream = parent;
 
     for (int i = 0; i < parent->GetParameters().size(); ++i) {
@@ -3048,6 +3265,13 @@ void StreamWeaverAudioStreamPlayback::set_parameter(StringName parameter_name, f
     }
 }
 
+float StreamWeaverAudioStreamPlayback::get_parameter(StringName parameter_name) const {
+    if ( auto parameter_runtime_instance = input_parameters.getptr( parameter_name ) ) {
+        return (*parameter_runtime_instance)->get_value();
+    }
+    return 0.0f;
+}
+
 void StreamWeaverAudioStreamPlayback::trigger(StringName trigger) {
 	SpinLockGuard guard(mix_lock);
 	if ( auto trigger_runtime_instance = input_triggers.getptr( trigger )) {
@@ -3064,6 +3288,7 @@ void StreamWeaverAudioStreamPlayback::_start(double p_from_pos) {
     for (auto stream_runtime : master_stream_runtimes) {
         if (stream_runtime) {
             stream_runtime->reset();
+            stream_runtime->activate();
         }
     }
     for (auto& [trigger, trigger_instance] : all_triggers) {
@@ -3078,8 +3303,14 @@ void StreamWeaverAudioStreamPlayback::_start(double p_from_pos) {
 
 
 void StreamWeaverAudioStreamPlayback::_stop() {
+	SpinLockGuard guard(mix_lock);
 	active = false;
 	last_mix_time_us.store(0, std::memory_order_release);
+    for (auto stream_runtime : master_stream_runtimes) {
+        if (stream_runtime) {
+            stream_runtime->deactivate();
+        }
+    }
 }
 
 bool StreamWeaverAudioStreamPlayback::_is_playing() const {
@@ -3154,8 +3385,10 @@ int32_t StreamWeaverAudioStreamPlayback::_mix(AudioFrame *p_buffer, float p_rate
     }
     master_volume_ramp_step = (target_vol - master_volume_ramp_value) / float(p_frames > 0 ? p_frames : 1);
 
+    bool any_audio = false;
     for (const auto& ms : master_sources) {
         if (ms.has_audio && ms.src) {
+            any_audio = true;
             for (int i = 0; i < p_frames; ++i) {
                 float vol = master_volume_ramp_value + master_volume_ramp_step * float(i);
                 mix_staging_buffer[i].left += ms.src[i].left * vol;
@@ -3163,6 +3396,7 @@ int32_t StreamWeaverAudioStreamPlayback::_mix(AudioFrame *p_buffer, float p_rate
             }
         }
     }
+    producing_audio.store(any_audio, std::memory_order_release);
     master_volume_ramp_value += master_volume_ramp_step * float(p_frames);
 
     if (dummy_playback.is_valid()) {

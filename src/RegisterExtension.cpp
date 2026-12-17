@@ -12,6 +12,8 @@
 #include "DroneSynthPatch.h"
 #include "DroneSynthNode.h"
 #include "AudioEffectNode.h"
+#include "LazyAudioLoader.h"
+#include "MusicNodes.h"
 
 /// @file
 /// Register our classes with Godot.
@@ -32,9 +34,14 @@ namespace
 
         godot::ClassDB::register_abstract_class<StreamWeaverStream>();
         godot::ClassDB::register_class<StreamWeaverInputStream>();
+        godot::ClassDB::register_class<StreamWeaverLazyInputStream>();
+        godot::ClassDB::register_class<StreamWeaverStreamPool>();
+        godot::ClassDB::register_class<StreamWeaverStreamLayerMixer>();
+        godot::ClassDB::register_class<StreamWeaverStreamSelector>();
         godot::ClassDB::register_class<StreamWeaverStreamMixer2Way>();
         godot::ClassDB::register_class<StreamWeaverStream3Slice>();
         godot::ClassDB::register_class<StreamWeaverStreamAudioEffect>();
+        godot::ClassDB::register_class<StreamWeaverStreamTriggered>();
 
         godot::ClassDB::register_abstract_class<StreamWeaverProducer>();
         godot::ClassDB::register_class<StreamWeaverStreamRandomize>();
@@ -56,6 +63,12 @@ namespace
         godot::ClassDB::register_class<StreamWeaverParameterCosine>();
         godot::ClassDB::register_class<StreamWeaverParameterLerp>();
         godot::ClassDB::register_class<StreamWeaverParameterOneMinus>();
+        godot::ClassDB::register_class<StreamWeaverParameterSub>();
+        godot::ClassDB::register_class<StreamWeaverParameterCondition>();
+        godot::ClassDB::register_class<StreamWeaverParameterCurve>();
+        godot::ClassDB::register_class<StreamWeaverParameterEnvelope>();
+        godot::ClassDB::register_class<StreamWeaverParameterMinMax>();
+        godot::ClassDB::register_class<StreamWeaverParameterEnumerator>();
 
         godot::ClassDB::register_abstract_class<StreamWeaverTrigger>();
         godot::ClassDB::register_class<StreamWeaverTriggerInput>();
@@ -66,9 +79,11 @@ namespace
         godot::ClassDB::register_class<StreamWeaverTriggerConditionalParameterRange>();
         godot::ClassDB::register_class<StreamWeaverTriggerDelay>();
         godot::ClassDB::register_class<StreamWeaverTriggerMetronome>();
+        godot::ClassDB::register_class<StreamWeaverTriggerEnumerator>();
         godot::ClassDB::register_class<StreamWeaverAudioStream>();
         godot::ClassDB::register_class<StreamWeaverAudioStreamPlayback>();
         godot::ClassDB::register_internal_class<StreamWeaverDummyPlayback>();
+        godot::ClassDB::register_internal_class<StreamWeaverLazyLoaderHelper>();
 
         godot::ClassDB::register_class<StreamWeaverFFT>();
         godot::ClassDB::register_class<StreamWeaverGrainsDatabase>();
@@ -83,6 +98,7 @@ namespace
         {
             return;
         }
+        StreamWeaverLazyLoader::shutdown();
     }
 }
 

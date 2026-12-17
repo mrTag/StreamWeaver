@@ -22,6 +22,7 @@ func _ready():
 		name_edit.text_changed.connect(_on_name_changed)
 	if effect_picker:
 		effect_picker.resource_changed.connect(_on_effect_changed)
+		effect_picker.resource_selected.connect(func(_res: Resource, _inspect: bool): _on_edit_effect_pressed())
 	if edit_effect_button:
 		edit_effect_button.pressed.connect(_on_edit_effect_pressed)
 	if expose_param_button:

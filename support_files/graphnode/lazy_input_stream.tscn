@@ -1,0 +1,99 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/StreamWeaver/graphnode/lazy_input_stream_graph_node.gd" id="1_lazy"]
+
+[node name="LazyInputStream" type="GraphNode"]
+offset_right = 260.0
+offset_bottom = 180.0
+title = "Lazy Input Stream"
+slot/0/left_enabled = false
+slot/0/left_type = 0
+slot/0/left_color = Color(1, 1, 1, 1)
+slot/0/left_icon = null
+slot/0/right_enabled = true
+slot/0/right_type = 0
+slot/0/right_color = Color(0.2901961, 0.6392157, 1, 1)
+slot/0/right_icon = null
+slot/0/draw_stylebox = true
+slot/1/left_enabled = false
+slot/1/left_type = 0
+slot/1/left_color = Color(1, 1, 1, 1)
+slot/1/left_icon = null
+slot/1/right_enabled = false
+slot/1/right_type = 0
+slot/1/right_color = Color(1, 1, 1, 1)
+slot/1/right_icon = null
+slot/1/draw_stylebox = true
+slot/2/left_enabled = false
+slot/2/left_type = 0
+slot/2/left_color = Color(1, 1, 1, 1)
+slot/2/left_icon = null
+slot/2/right_enabled = false
+slot/2/right_type = 0
+slot/2/right_color = Color(1, 1, 1, 1)
+slot/2/right_icon = null
+slot/2/draw_stylebox = true
+slot/3/left_enabled = false
+slot/3/left_type = 0
+slot/3/left_color = Color(1, 1, 1, 1)
+slot/3/left_icon = null
+slot/3/right_enabled = false
+slot/3/right_type = 0
+slot/3/right_color = Color(1, 1, 1, 1)
+slot/3/right_icon = null
+slot/3/draw_stylebox = true
+slot/4/left_enabled = false
+slot/4/left_type = 0
+slot/4/left_color = Color(1, 1, 1, 1)
+slot/4/left_icon = null
+slot/4/right_enabled = false
+slot/4/right_type = 0
+slot/4/right_color = Color(1, 1, 1, 1)
+slot/4/right_icon = null
+slot/4/draw_stylebox = true
+script = ExtResource("1_lazy")
+
+[node name="NameEdit" type="LineEdit" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Stream Name"
+
+[node name="PathRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="PathEdit" type="LineEdit" parent="PathRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Drop audio file or Browse..."
+
+[node name="BrowseButton" type="Button" parent="PathRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "..."
+
+[node name="LoopModeButton" type="OptionButton" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 0
+item_count = 3
+popup/item_0/text = "Loop: Resource Default"
+popup/item_0/id = 0
+popup/item_1/text = "Loop: Force Loop"
+popup/item_1/id = 1
+popup/item_2/text = "Loop: Force One-Shot"
+popup/item_2/id = 2
+
+[node name="RandomOffsetCheckBox" type="CheckBox" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Random Start Offset"
+
+[node name="VolumeSpinBox" type="SpinBox" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = -80.0
+max_value = 24.0
+step = 0.5
+prefix = "Vol:"
+suffix = "dB"

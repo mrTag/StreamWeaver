@@ -6,16 +6,22 @@ var play_trigger_scene := preload("res://addons/StreamWeaver/graphnode/play_trig
 const PlayTriggerGraphNode = preload("res://addons/StreamWeaver/graphnode/play_trigger_graph_node.gd")
 const MasterOutputGraphNode = preload("res://addons/StreamWeaver/graphnode/master_output_graph_node.gd")
 const InputStreamGraphNode = preload("res://addons/StreamWeaver/graphnode/input_stream_graph_node.gd")
+const LazyInputStreamGraphNode = preload("res://addons/StreamWeaver/graphnode/lazy_input_stream_graph_node.gd")
 const InputParameterGraphNode = preload("res://addons/StreamWeaver/graphnode/input_parameter_graph_node.gd")
 const InputTriggerGraphNode = preload("res://addons/StreamWeaver/graphnode/input_trigger_graph_node.gd")
 const StreamMixer2WayGraphNode = preload("res://addons/StreamWeaver/graphnode/stream_mixer_2way_graph_node.gd")
 const Stream3SliceGraphNode = preload("res://addons/StreamWeaver/graphnode/stream_3slice_graph_node.gd")
 const StreamAudioEffectGraphNode = preload("res://addons/StreamWeaver/graphnode/stream_audio_effect_graph_node.gd")
+const StreamLayerMixerGraphNode = preload("res://addons/StreamWeaver/graphnode/stream_layer_mixer_graph_node.gd")
+const StreamSelectorGraphNode = preload("res://addons/StreamWeaver/graphnode/stream_selector_graph_node.gd")
+const StreamPoolGraphNode = preload("res://addons/StreamWeaver/graphnode/stream_pool_graph_node.gd")
+const StreamTriggeredGraphNode = preload("res://addons/StreamWeaver/graphnode/stream_triggered_graph_node.gd")
 const ConditionalParameterTriggerGraphNode = preload("res://addons/StreamWeaver/graphnode/conditional_parameter_trigger_graph_node.gd")
 const FilterConditionalParameterTriggerGraphNode = preload("res://addons/StreamWeaver/graphnode/filter_conditional_parameter_trigger_graph_node.gd")
 const ConditionalParameterRangeTriggerGraphNode = preload("res://addons/StreamWeaver/graphnode/conditional_parameter_range_trigger_graph_node.gd")
 const MetronomeTriggerGraphNode = preload("res://addons/StreamWeaver/graphnode/metronome_trigger_graph_node.gd")
 const DelayTriggerGraphNode = preload("res://addons/StreamWeaver/graphnode/delay_trigger_graph_node.gd")
+const TriggerEnumeratorGraphNode = preload("res://addons/StreamWeaver/graphnode/trigger_enumerator_graph_node.gd")
 const OutputRandomizeGraphNode = preload("res://addons/StreamWeaver/graphnode/output_randomize_graph_node.gd")
 const OutputLoopingGraphNode = preload("res://addons/StreamWeaver/graphnode/output_loop_graph_node.gd")
 const OutputGranularLinearSweepGraphNode = preload("res://addons/StreamWeaver/graphnode/output_granular_linear_sweep_graph_node.gd")
@@ -31,6 +37,11 @@ const ParameterTimeGraphNode = preload("res://addons/StreamWeaver/graphnode/para
 const ParameterCosineGraphNode = preload("res://addons/StreamWeaver/graphnode/parameter_cosine_graph_node.gd")
 const ParameterLerpGraphNode = preload("res://addons/StreamWeaver/graphnode/parameter_lerp_graph_node.gd")
 const ParameterOneMinusGraphNode = preload("res://addons/StreamWeaver/graphnode/parameter_one_minus_graph_node.gd")
+const ParameterConditionGraphNode = preload("res://addons/StreamWeaver/graphnode/parameter_condition_graph_node.gd")
+const ParameterCurveGraphNode = preload("res://addons/StreamWeaver/graphnode/parameter_curve_graph_node.gd")
+const ParameterEnvelopeGraphNode = preload("res://addons/StreamWeaver/graphnode/parameter_envelope_graph_node.gd")
+const ParameterMinMaxGraphNode = preload("res://addons/StreamWeaver/graphnode/parameter_minmax_graph_node.gd")
+const ParameterEnumeratorGraphNode = preload("res://addons/StreamWeaver/graphnode/parameter_enumerator_graph_node.gd")
 
 const CATEGORY_ORDER: Array[String] = [
 	"Inputs",
@@ -43,6 +54,11 @@ const CATEGORY_ORDER: Array[String] = [
 const ACTION_COPY_ID := 1000
 const ACTION_PASTE_ID := 1001
 const ACTION_DELETE_ID := 1002
+const ACTION_ARRANGE_INPUTS_ID := 1003
+const ACTION_SELECT_INPUTS_ID := 1004
+
+const ARRANGE_HORIZONTAL_GAP := 90.0
+const ARRANGE_VERTICAL_GAP := 36.0
 
 # Single source of truth for all addable node types.
 var node_registry: Array[Dictionary] = [
@@ -79,6 +95,17 @@ var node_registry: Array[Dictionary] = [
 		"script": InputStreamGraphNode,
 		"inputs": [],
 		"outputs": ["input_stream"],
+	},
+	{
+		"type": "Lazy Input Stream",
+		"label": "Lazy Input Stream",
+		"category": "Inputs",
+		"group": "input",
+		"collection": "streams",
+		"scene": preload("res://addons/StreamWeaver/graphnode/lazy_input_stream.tscn"),
+		"script": LazyInputStreamGraphNode,
+		"inputs": [],
+		"outputs": ["stream"],
 	},
 	# Parameters
 	{
@@ -191,6 +218,61 @@ var node_registry: Array[Dictionary] = [
 		"inputs": ["parameter"],
 		"outputs": ["parameter"],
 	},
+	{
+		"type": "Parameter Curve",
+		"label": "Curve",
+		"category": "Parameters",
+		"group": "shape",
+		"collection": "parameters",
+		"scene": preload("res://addons/StreamWeaver/graphnode/parameter_curve.tscn"),
+		"script": ParameterCurveGraphNode,
+		"inputs": ["parameter"],
+		"outputs": ["parameter"],
+	},
+	{
+		"type": "Parameter Envelope",
+		"label": "Envelope",
+		"category": "Parameters",
+		"group": "shape",
+		"collection": "parameters",
+		"scene": preload("res://addons/StreamWeaver/graphnode/parameter_envelope.tscn"),
+		"script": ParameterEnvelopeGraphNode,
+		"inputs": ["trigger", "trigger"],
+		"outputs": ["parameter"],
+	},
+	{
+		"type": "Parameter MinMax",
+		"label": "Min / Max",
+		"category": "Parameters",
+		"group": "math",
+		"collection": "parameters",
+		"scene": preload("res://addons/StreamWeaver/graphnode/parameter_minmax.tscn"),
+		"script": ParameterMinMaxGraphNode,
+		"inputs": ["parameter"],
+		"outputs": ["parameter"],
+	},
+	{
+		"type": "Parameter Condition",
+		"label": "Multi-Rule Gate",
+		"category": "Parameters",
+		"group": "logic",
+		"collection": "parameters",
+		"scene": preload("res://addons/StreamWeaver/graphnode/parameter_condition.tscn"),
+		"script": ParameterConditionGraphNode,
+		"inputs": ["parameter"],
+		"outputs": ["parameter"],
+	},
+	{
+		"type": "Parameter Enumerator",
+		"label": "Enumerator",
+		"category": "Parameters",
+		"group": "logic",
+		"collection": "parameters",
+		"scene": preload("res://addons/StreamWeaver/graphnode/parameter_enumerator.tscn"),
+		"script": ParameterEnumeratorGraphNode,
+		"inputs": ["parameter"],
+		"outputs": ["parameter"],
+	},
 	# Triggers
 	{
 		"type": "Conditional Parameter Trigger",
@@ -234,6 +316,17 @@ var node_registry: Array[Dictionary] = [
 		"scene": preload("res://addons/StreamWeaver/graphnode/metronome_trigger.tscn"),
 		"script": MetronomeTriggerGraphNode,
 		"inputs": ["parameter"],
+		"outputs": ["trigger"],
+	},
+	{
+		"type": "Trigger Enumerator",
+		"label": "Enumerator",
+		"category": "Triggers",
+		"group": "trigger",
+		"collection": "triggers",
+		"scene": preload("res://addons/StreamWeaver/graphnode/trigger_enumerator.tscn"),
+		"script": TriggerEnumeratorGraphNode,
+		"inputs": ["trigger", "parameter"],
 		"outputs": ["trigger"],
 	},
 	{
@@ -303,7 +396,40 @@ var node_registry: Array[Dictionary] = [
 		"inputs": ["input_stream", "trigger", "parameter", "parameter"],
 		"outputs": ["stream"],
 	},
+	{
+		"type": "Stream Pool",
+		"label": "Stream Pool (Lazy)",
+		"category": "Stream Generators",
+		"group": "generator",
+		"collection": "streams",
+		"scene": preload("res://addons/StreamWeaver/graphnode/stream_pool.tscn"),
+		"script": StreamPoolGraphNode,
+		"inputs": ["parameter"],
+		"outputs": ["stream"],
+	},
 	# Stream Transformers
+	{
+		"type": "Stream Selector",
+		"label": "Stream Selector",
+		"category": "Stream Transformers",
+		"group": "transformer",
+		"collection": "streams",
+		"scene": preload("res://addons/StreamWeaver/graphnode/stream_selector.tscn"),
+		"script": StreamSelectorGraphNode,
+		"inputs": ["stream", "parameter", "trigger"],
+		"outputs": ["stream", "parameter"],
+	},
+	{
+		"type": "Stream Layer Mixer",
+		"label": "Layer Mixer",
+		"category": "Stream Transformers",
+		"group": "transformer",
+		"collection": "streams",
+		"scene": preload("res://addons/StreamWeaver/graphnode/stream_layer_mixer.tscn"),
+		"script": StreamLayerMixerGraphNode,
+		"inputs": ["parameter", "stream", "parameter"],
+		"outputs": ["stream"],
+	},
 	{
 		"type": "Stream Mixer 2-Way",
 		"label": "Mixer 2-Way",
@@ -337,12 +463,24 @@ var node_registry: Array[Dictionary] = [
 		"inputs": ["stream"],
 		"outputs": ["stream"],
 	},
+	{
+		"type": "Triggerable Stream",
+		"label": "Triggerable Stream",
+		"category": "Stream Transformers",
+		"group": "transformer",
+		"collection": "streams",
+		"scene": preload("res://addons/StreamWeaver/graphnode/stream_triggered.tscn"),
+		"script": StreamTriggeredGraphNode,
+		"inputs": ["stream", "trigger", "trigger"],
+		"outputs": ["stream"],
+	},
 ]
 
 var popup_menu: PopupMenu
 var _submenus: Array[PopupMenu] = []
 var click_position := Vector2.ZERO
 var _context_target_nodes: Array[GraphNode] = []
+var _context_clicked_node: GraphNode = null
 var _pending_connection: Dictionary = {}
 var _clipboard_nodes: Array[Dictionary] = []
 var _clipboard_connections: Array[Dictionary] = []
@@ -394,9 +532,14 @@ func _get_registry_entry_by_type(type_name: String) -> Dictionary:
 
 func _get_node_type_for_resource(res: Resource) -> String:
 	if res is StreamWeaverInputStream: return "Input Stream"
+	if res is StreamWeaverLazyInputStream: return "Lazy Input Stream"
+	if res is StreamWeaverStreamPool: return "Stream Pool"
+	if res is StreamWeaverStreamLayerMixer: return "Stream Layer Mixer"
+	if res is StreamWeaverStreamSelector: return "Stream Selector"
 	if res is StreamWeaverStreamMixer2Way: return "Stream Mixer 2-Way"
 	if res is StreamWeaverStream3Slice: return "Stream 3-Slice"
 	if res is StreamWeaverStreamAudioEffect: return "Audio Effect"
+	if res is StreamWeaverStreamTriggered: return "Triggerable Stream"
 	if res is StreamWeaverParameterInput: return "Input Parameter"
 	if res is StreamWeaverTriggerInput: return "Input Trigger"
 	if res is StreamWeaverTriggerConditionalParameter: return "Conditional Parameter Trigger"
@@ -404,6 +547,7 @@ func _get_node_type_for_resource(res: Resource) -> String:
 	if res is StreamWeaverTriggerConditionalParameterRange: return "Conditional Range Trigger"
 	if res is StreamWeaverTriggerMetronome: return "Metronome Trigger"
 	if res is StreamWeaverTriggerDelay: return "Delay Trigger"
+	if res is StreamWeaverTriggerEnumerator: return "Trigger Enumerator"
 	if res is StreamWeaverStreamRandomize: return "Output Randomize"
 	if res is StreamWeaverStreamLooping: return "Output Looping"
 	if res is StreamWeaverStreamGranularLinearSweep: return "Output Granular Sweep"
@@ -419,6 +563,11 @@ func _get_node_type_for_resource(res: Resource) -> String:
 	if res is StreamWeaverParameterCosine: return "Parameter Cosine"
 	if res is StreamWeaverParameterLerp: return "Parameter Lerp"
 	if res is StreamWeaverParameterOneMinus: return "Parameter 1-Minus"
+	if res is StreamWeaverParameterCondition: return "Parameter Condition"
+	if res is StreamWeaverParameterCurve: return "Parameter Curve"
+	if res is StreamWeaverParameterEnvelope: return "Parameter Envelope"
+	if res is StreamWeaverParameterMinMax: return "Parameter MinMax"
+	if res is StreamWeaverParameterEnumerator: return "Parameter Enumerator"
 	return ""
 
 func _create_resource_for_node_type(node_type_name: String) -> Resource:
@@ -509,6 +658,10 @@ func _are_port_tags_compatible(output_tag: String, input_tag: String) -> bool:
 func _get_output_port_tag(node: GraphNode, port: int) -> String:
 	if node is PlayTriggerGraphNode:
 		return "trigger"
+	if node is ParameterEnumeratorGraphNode:
+		return "parameter"
+	if node is TriggerEnumeratorGraphNode:
+		return "trigger"
 	if "current_resource" in node and node.current_resource != null:
 		var type_name := _get_node_type_for_resource(node.current_resource)
 		var entry := _get_registry_entry_by_type(type_name)
@@ -525,6 +678,16 @@ func _get_input_port_tag(node: GraphNode, port: int) -> String:
 		if port == MasterOutputGraphNode.LEFT_PORT_VOLUME_PARAM:
 			return "parameter"
 		return ""
+	if node is StreamSelectorGraphNode:
+		var sub := port % 3
+		if sub == 0: return "stream"
+		if sub == 1: return "parameter"
+		return "trigger"
+	if node is StreamLayerMixerGraphNode:
+		if port == 0: return "parameter"
+		return "stream" if ((port - 1) % 2 == 0) else "parameter"
+	if node is ParameterConditionGraphNode:
+		return "parameter"
 	if "current_resource" in node and node.current_resource != null:
 		var type_name := _get_node_type_for_resource(node.current_resource)
 		var entry := _get_registry_entry_by_type(type_name)
@@ -593,14 +756,25 @@ func _build_add_node_menu(pending_connection: Dictionary = {}, include_paste: bo
 
 	return added_any_category
 
-func _build_node_context_menu(targets: Array[GraphNode]) -> bool:
+func _build_node_context_menu(targets: Array[GraphNode], clicked_node: GraphNode = null) -> bool:
 	_clear_popup_menu()
+	if clicked_node is MasterOutputGraphNode:
+		var has_inputs := _has_incoming_connections(clicked_node.name)
+		popup_menu.add_item("Arrange Inputs", ACTION_ARRANGE_INPUTS_ID)
+		popup_menu.set_item_disabled(popup_menu.get_item_index(ACTION_ARRANGE_INPUTS_ID), not has_inputs)
+		popup_menu.add_item("Select Inputs Recursively", ACTION_SELECT_INPUTS_ID)
+		popup_menu.set_item_disabled(popup_menu.get_item_index(ACTION_SELECT_INPUTS_ID), not has_inputs)
+		return true
 	if targets.is_empty():
 		return false
 	if targets.size() == 1:
 		var label := _get_node_display_name(targets[0])
 		popup_menu.add_item("Copy " + label, ACTION_COPY_ID)
 		popup_menu.add_item("Delete " + label, ACTION_DELETE_ID)
+		if _has_incoming_connections(targets[0].name):
+			popup_menu.add_separator()
+			popup_menu.add_item("Arrange Inputs", ACTION_ARRANGE_INPUTS_ID)
+			popup_menu.add_item("Select Inputs Recursively", ACTION_SELECT_INPUTS_ID)
 	else:
 		popup_menu.add_item("Copy (%d nodes)" % targets.size(), ACTION_COPY_ID)
 		popup_menu.add_item("Delete (%d nodes)" % targets.size(), ACTION_DELETE_ID)
@@ -612,15 +786,21 @@ func _on_popup_request(at_position: Vector2) -> void:
 	click_position = at_position
 	_pending_connection = {}
 	_context_target_nodes.clear()
+	_context_clicked_node = null
 
 	var clicked_node := _find_node_at_position(at_position)
 	if clicked_node != null:
+		_context_clicked_node = clicked_node
+		if clicked_node is MasterOutputGraphNode:
+			if _build_node_context_menu(_context_target_nodes, clicked_node):
+				_show_popup_at(at_position)
+			return
 		if _is_fixed_node(clicked_node):
 			if clicked_node.selected:
 				var selected := _get_selected_actionable_nodes()
 				if not selected.is_empty():
 					_context_target_nodes = selected
-					if _build_node_context_menu(_context_target_nodes):
+					if _build_node_context_menu(_context_target_nodes, clicked_node):
 						_show_popup_at(at_position)
 			return
 		if not clicked_node.selected:
@@ -630,7 +810,7 @@ func _on_popup_request(at_position: Vector2) -> void:
 		_context_target_nodes = _get_selected_actionable_nodes()
 		if _context_target_nodes.is_empty():
 			_context_target_nodes = [clicked_node]
-		if _build_node_context_menu(_context_target_nodes):
+		if _build_node_context_menu(_context_target_nodes, clicked_node):
 			_show_popup_at(at_position)
 	else:
 		if _build_add_node_menu({}, true):
@@ -682,6 +862,14 @@ func _on_popup_id_pressed(id: int) -> void:
 		return
 	if id == ACTION_DELETE_ID:
 		_delete_nodes(_context_target_nodes)
+		return
+	if id == ACTION_ARRANGE_INPUTS_ID:
+		if is_instance_valid(_context_clicked_node):
+			arrange_upstream_nodes(_context_clicked_node)
+		return
+	if id == ACTION_SELECT_INPUTS_ID:
+		if is_instance_valid(_context_clicked_node):
+			select_upstream_nodes(_context_clicked_node)
 		return
 	if id == ACTION_PASTE_ID:
 		var paste_pos := (click_position + scroll_offset) / zoom
@@ -781,6 +969,22 @@ func _clone_node_resource_detached(src: Resource) -> Resource:
 	var copy: Resource = src.duplicate(false)
 	if copy is StreamWeaverTriggerConditionalParameter:
 		copy.false_trigger = StreamWeaverTriggerSub.new()
+	if copy is StreamWeaverStreamSelector:
+		copy.is_active_parameter = StreamWeaverParameterSub.new()
+	if copy is StreamWeaverParameterEnumerator:
+		var fresh_outs: Array[StreamWeaverParameterSub] = []
+		for _i in range(copy.output_parameters.size()):
+			fresh_outs.append(StreamWeaverParameterSub.new())
+		copy.output_parameters = fresh_outs
+	if copy is StreamWeaverTriggerEnumerator:
+		var fresh_trig_outs: Array[StreamWeaverTriggerSub] = []
+		for _i in range(copy.output_triggers.size()):
+			fresh_trig_outs.append(StreamWeaverTriggerSub.new())
+		copy.output_triggers = fresh_trig_outs
+	if copy is StreamWeaverParameterCurve and copy.curve != null and copy.curve.resource_path == "":
+		copy.curve = copy.curve.duplicate(true)
+	if copy is StreamWeaverParameterEnvelope and copy.curve != null and copy.curve.resource_path == "":
+		copy.curve = copy.curve.duplicate(true)
 	if copy is StreamWeaverStreamAudioEffect and copy.audio_effect != null and copy.audio_effect.resource_path == "":
 		copy.audio_effect = copy.audio_effect.duplicate(true)
 	if copy is StreamWeaverStreamDroneSynth and copy.patch != null and copy.patch.resource_path == "":
@@ -790,7 +994,7 @@ func _clone_node_resource_detached(src: Resource) -> Resource:
 		if (prop["usage"] & PROPERTY_USAGE_STORAGE) == 0:
 			continue
 		var prop_name: String = prop["name"]
-		if prop_name == "false_trigger":
+		if prop_name == "false_trigger" or prop_name == "is_active_parameter" or prop_name == "output_parameters" or prop_name == "output_triggers":
 			continue
 		if prop["type"] == TYPE_OBJECT:
 			var val = copy.get(prop_name)
@@ -800,7 +1004,7 @@ func _clone_node_resource_detached(src: Resource) -> Resource:
 			var arr = copy.get(prop_name)
 			if arr is Array:
 				var new_arr: Array = arr.duplicate(false)
-				var is_positional := prop_name == "parameter_inputs" or prop_name == "axis_parameters"
+				var is_positional := prop_name in ["parameter_inputs", "axis_parameters", "slot_streams", "slot_gates", "slot_triggers", "layer_streams", "layer_volumes"] or (copy is StreamWeaverParameterCondition and prop_name == "input_parameters")
 				if is_positional:
 					for i in range(new_arr.size()):
 						if new_arr[i] is StreamWeaverParameter or new_arr[i] is StreamWeaverTrigger or new_arr[i] is StreamWeaverStream:
@@ -896,6 +1100,245 @@ func _select_nodes_by_names(node_names: Array) -> void:
 	for child in get_children():
 		if child is GraphNode:
 			child.selected = name_set.has(String(child.name))
+
+func _has_incoming_connections(node_name: StringName) -> bool:
+	for conn in get_connection_list():
+		if conn["to_node"] == node_name:
+			return true
+	return false
+
+func _get_node_layout_size(node: GraphNode) -> Vector2:
+	var min_sz := node.get_combined_minimum_size()
+	return Vector2(maxf(node.size.x, min_sz.x), maxf(node.size.y, min_sz.y))
+
+func _get_input_port_y(node: GraphNode, port: int) -> float:
+	var count := node.get_input_port_count()
+	if port >= 0 and port < count:
+		var pos := node.get_input_port_position(port)
+		if pos.y > 0.0:
+			return pos.y
+	var h := _get_node_layout_size(node).y
+	if count > 0 and port >= 0:
+		return h * (float(port + 1) / float(count + 1))
+	return h * 0.5
+
+func _get_output_port_y(node: GraphNode, port: int) -> float:
+	var count := node.get_output_port_count()
+	if port >= 0 and port < count:
+		var pos := node.get_output_port_position(port)
+		if pos.y > 0.0:
+			return pos.y
+	var h := _get_node_layout_size(node).y
+	if count > 0 and port >= 0:
+		return h * (float(port + 1) / float(count + 1))
+	return h * 0.5
+
+func _set_node_positions(pos_map: Dictionary) -> void:
+	for node_name in pos_map.keys():
+		var node := get_node_or_null(NodePath(String(node_name))) as GraphNode
+		if node == null:
+			continue
+		var pos: Vector2 = pos_map[node_name]
+		node.position_offset = pos
+		if node is MasterOutputGraphNode:
+			if current_resource:
+				current_resource.master_output_position = pos
+		elif "current_resource" in node and node.current_resource != null and "graph_node_position" in node.current_resource:
+			node.current_resource.graph_node_position = pos
+	if current_resource:
+		current_resource.emit_changed()
+
+func _collect_upstream_nodes(root_node: GraphNode, all_conns: Array) -> Dictionary:
+	var incoming_by_node: Dictionary = {}
+	for conn in all_conns:
+		var to_n: StringName = conn["to_node"]
+		if not incoming_by_node.has(to_n):
+			incoming_by_node[to_n] = []
+		incoming_by_node[to_n].append(conn)
+
+	var subgraph: Dictionary = { root_node.name: root_node }
+	var queue: Array[StringName] = [root_node.name]
+	while not queue.is_empty():
+		var cur: StringName = queue.pop_front()
+		if not incoming_by_node.has(cur):
+			continue
+		for conn in incoming_by_node[cur]:
+			var src_name: StringName = conn["from_node"]
+			if subgraph.has(src_name):
+				continue
+			var src_node := get_node_or_null(NodePath(String(src_name))) as GraphNode
+			if src_node != null:
+				subgraph[src_name] = src_node
+				queue.append(src_name)
+	return subgraph
+
+func select_upstream_nodes(root_node: GraphNode) -> void:
+	if current_resource == null or not is_instance_valid(root_node):
+		return
+	var subgraph := _collect_upstream_nodes(root_node, get_connection_list())
+	var selected_names: Array = []
+	for n_name in subgraph.keys():
+		if n_name != root_node.name:
+			selected_names.append(n_name)
+	_select_nodes_by_names(selected_names)
+
+func arrange_upstream_nodes(root_node: GraphNode) -> void:
+	if current_resource == null or not is_instance_valid(root_node):
+		return
+
+	var all_conns := get_connection_list()
+	var subgraph := _collect_upstream_nodes(root_node, all_conns)
+
+	var sub_conns: Array[Dictionary] = []
+	var outgoing_by_node: Dictionary = {}
+	for conn in all_conns:
+		var u: StringName = conn["from_node"]
+		var v: StringName = conn["to_node"]
+		if subgraph.has(u) and subgraph.has(v):
+			sub_conns.append(conn)
+			if not outgoing_by_node.has(u):
+				outgoing_by_node[u] = []
+			outgoing_by_node[u].append(conn)
+
+	# Assign columns by longest path to root_node (col 0 = root_node, growing leftward).
+	var col: Dictionary = {}
+	for n_name in subgraph.keys():
+		col[n_name] = 0
+	for _iter in range(subgraph.size()):
+		var changed := false
+		for conn in sub_conns:
+			var u: StringName = conn["from_node"]
+			var v: StringName = conn["to_node"]
+			if col[u] < col[v] + 1:
+				col[u] = col[v] + 1
+				changed = true
+		if not changed:
+			break
+
+	var max_col := 0
+	var columns: Dictionary = {}
+	var sizes: Dictionary = {}
+	for n_name in subgraph.keys():
+		var c: int = col[n_name]
+		if c > max_col:
+			max_col = c
+		if not columns.has(c):
+			columns[c] = []
+		columns[c].append(n_name)
+		sizes[n_name] = _get_node_layout_size(subgraph[n_name])
+
+	# Compute right-aligned X coordinates per column moving left from root_node.
+	var col_width: Dictionary = {}
+	for c in range(max_col + 1):
+		var max_w := 0.0
+		if columns.has(c):
+			for n_name in columns[c]:
+				max_w = maxf(max_w, sizes[n_name].x)
+		col_width[c] = max_w
+
+	var col_x: Dictionary = { 0: root_node.position_offset.x }
+	for c in range(1, max_col + 1):
+		col_x[c] = col_x[c - 1] - ARRANGE_HORIZONTAL_GAP - col_width[c]
+
+	# Place Y coordinates column by column (right-to-left) using port-weighted least-squares block packing.
+	var placed_y: Dictionary = { root_node.name: root_node.position_offset.y }
+	for c in range(1, max_col + 1):
+		if not columns.has(c):
+			continue
+		var col_nodes: Array = columns[c]
+		var sort_key: Dictionary = {}
+		var ideal_top: Dictionary = {}
+		for n_name in col_nodes:
+			var u_node: GraphNode = subgraph[n_name]
+			var target_y_sum := 0.0
+			var ideal_top_sum := 0.0
+			var edge_count := 0
+			if outgoing_by_node.has(n_name):
+				for conn in outgoing_by_node[n_name]:
+					var v_name: StringName = conn["to_node"]
+					if not placed_y.has(v_name):
+						continue
+					var v_node: GraphNode = subgraph[v_name]
+					var target_port_y: float = placed_y[v_name] + _get_input_port_y(v_node, conn["to_port"])
+					var source_port_y: float = _get_output_port_y(u_node, conn["from_port"])
+					target_y_sum += target_port_y
+					ideal_top_sum += target_port_y - source_port_y
+					edge_count += 1
+			if edge_count > 0:
+				sort_key[n_name] = target_y_sum / float(edge_count)
+				ideal_top[n_name] = ideal_top_sum / float(edge_count)
+			else:
+				sort_key[n_name] = u_node.position_offset.y + sizes[n_name].y * 0.5
+				ideal_top[n_name] = u_node.position_offset.y
+
+		col_nodes.sort_custom(func(a: StringName, b: StringName) -> bool:
+			var ka: float = sort_key[a]
+			var kb: float = sort_key[b]
+			if not is_equal_approx(ka, kb):
+				return ka < kb
+			var ya: float = subgraph[a].position_offset.y
+			var yb: float = subgraph[b].position_offset.y
+			if not is_equal_approx(ya, yb):
+				return ya < yb
+			return String(a) < String(b)
+		)
+
+		# Pool-adjacent-violators: pack non-overlapping blocks centered at their least-squares optimal Y.
+		var blocks: Array[Dictionary] = []
+		for n_name in col_nodes:
+			var h: float = sizes[n_name].y
+			var t: float = ideal_top[n_name]
+			blocks.append({
+				"nodes": [n_name],
+				"height": h,
+				"sum_offset": t,
+				"top": t,
+			})
+			while blocks.size() >= 2:
+				var b: Dictionary = blocks[blocks.size() - 1]
+				var a: Dictionary = blocks[blocks.size() - 2]
+				if b["top"] >= a["top"] + a["height"] + ARRANGE_VERTICAL_GAP:
+					break
+				var shift: float = a["height"] + ARRANGE_VERTICAL_GAP
+				var b_nodes: Array = b["nodes"]
+				a["sum_offset"] += b["sum_offset"] - float(b_nodes.size()) * shift
+				a["height"] += ARRANGE_VERTICAL_GAP + b["height"]
+				a["nodes"].append_array(b_nodes)
+				a["top"] = a["sum_offset"] / float(a["nodes"].size())
+				blocks.pop_back()
+
+		for block in blocks:
+			var y: float = block["top"]
+			for n_name in block["nodes"]:
+				placed_y[n_name] = y
+				y += sizes[n_name].y + ARRANGE_VERTICAL_GAP
+
+	var old_positions: Dictionary = {}
+	var new_positions: Dictionary = {}
+	var arranged_names: Array = []
+	for n_name in subgraph.keys():
+		var node: GraphNode = subgraph[n_name]
+		old_positions[n_name] = node.position_offset
+		arranged_names.append(n_name)
+		if n_name == root_node.name:
+			new_positions[n_name] = node.position_offset
+		else:
+			var c: int = col[n_name]
+			var x: float = col_x[c] + (col_width[c] - sizes[n_name].x)
+			new_positions[n_name] = Vector2(roundf(x), roundf(placed_y[n_name]))
+
+	var prev_selected: Array = []
+	for child in get_children():
+		if child is GraphNode and child.selected:
+			prev_selected.append(child.name)
+
+	var undo_redo = _get_undo_redo()
+	undo_redo.create_action("Arrange Inputs")
+	_ur_do(undo_redo, &"_set_node_positions", [new_positions])
+	_ur_do(undo_redo, &"_select_nodes_by_names", [arranged_names])
+	_ur_undo(undo_redo, &"_set_node_positions", [old_positions])
+	_ur_undo(undo_redo, &"_select_nodes_by_names", [prev_selected])
+	undo_redo.commit_action()
 
 func _delete_nodes(nodes: Array[GraphNode]) -> void:
 	var targets: Array[Dictionary] = []

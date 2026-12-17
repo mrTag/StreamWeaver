@@ -25,7 +25,8 @@ var _axis_labels: Array[Label] = []
 @onready var random_walk_damping : SpinBox = %RandomWalkDamping
 @onready var preferred_match_bias : SpinBox = %PreferredMatchBias
 @onready var phase_alignment : SpinBox = %PhaseAlignment
-@onready var database_picker : EditorResourcePicker = %DatabasePicker
+@onready var database_picker = %DatabasePicker
+@onready var edit_database_button : Button = %EditDatabaseButton
 @onready var database_label : Label = %DatabaseLabel
 @onready var volume_label : Label = %VolumeMultiplierLabel
 
@@ -43,7 +44,14 @@ func _ready():
 	random_walk_damping.value_changed.connect(_on_random_walk_damping_changed)
 	preferred_match_bias.value_changed.connect(_on_preferred_match_bias_changed)
 	phase_alignment.value_changed.connect(_on_phase_alignment_changed)
-	database_picker.resource_changed.connect(_on_database_changed)
+	if database_picker is EditorResourcePicker:
+		database_picker.resource_changed.connect(_on_database_changed)
+		database_picker.resource_selected.connect(func(res: Resource, _inspect: bool):
+			if res and Engine.is_editor_hint():
+				EditorInterface.edit_resource(res)
+		)
+	if edit_database_button:
+		edit_database_button.pressed.connect(_on_edit_database_pressed)
 	dragged.connect(_on_dragged)
 
 
@@ -360,8 +368,10 @@ func _update_ui():
 		if phase_alignment.value != current_resource.phase_alignment_ms:
 			phase_alignment.value = current_resource.phase_alignment_ms
 
-		if database_picker.edited_resource != current_resource.grains_database:
+		if database_picker is EditorResourcePicker and database_picker.edited_resource != current_resource.grains_database:
 			database_picker.edited_resource = current_resource.grains_database
+		if edit_database_button:
+			edit_database_button.disabled = current_resource.grains_database == null
 
 		var db = current_resource.grains_database
 		if db and db.get_grain_count() > 0:
@@ -375,3 +385,7 @@ func _update_ui():
 			position_offset = current_resource.graph_node_position
 
 		current_resource.emit_changed()
+
+func _on_edit_database_pressed():
+	if current_resource and current_resource.grains_database and Engine.is_editor_hint():
+		EditorInterface.edit_resource(current_resource.grains_database)

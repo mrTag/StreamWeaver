@@ -416,13 +416,18 @@ public:
 	};
 private:
 	godot::Ref<StreamWeaverTrigger> input_trigger;
-	godot::Ref<StreamWeaverParameterInput> parameter;
+	godot::Ref<StreamWeaverParameter> parameter;
 	Comparison comparison_type = EQ;
 	float value = 0;
 
 	void update_name() {
+		godot::String param_label = "<null>";
+		if (parameter.is_valid()) {
+			auto* as_input = godot::Object::cast_to<StreamWeaverParameterInput>(parameter.ptr());
+			param_label = as_input ? godot::String(as_input->GetParameterName()) : godot::String(parameter->get_name());
+		}
 		set_name(godot::vformat("%s %s %f",
-			parameter.is_valid() ? parameter->GetParameterName() : godot::StringName("<null>"),
+			param_label,
 			comparison_type == EQ ? "==" :
 			comparison_type == LT ? "<" :
 			comparison_type == GT ? ">" :
@@ -432,8 +437,8 @@ private:
 			value));
 	}
 public:
-	[[nodiscard]] godot::Ref<StreamWeaverParameterInput> GetParameter() const { return parameter; }
-	void SetParameter(godot::Ref<StreamWeaverParameterInput> p) { parameter = p; update_name(); }
+	[[nodiscard]] godot::Ref<StreamWeaverParameter> GetParameter() const { return parameter; }
+	void SetParameter(godot::Ref<StreamWeaverParameter> p) { parameter = p; update_name(); }
 	[[nodiscard]] godot::Ref<StreamWeaverTrigger> GetInputTrigger() const { return input_trigger; }
 	void SetInputTrigger(godot::Ref<StreamWeaverTrigger> inputTrigger) { input_trigger = inputTrigger; }
 	[[nodiscard]] int GetComparisonType() const { return comparison_type; }
@@ -453,16 +458,21 @@ class StreamWeaverTriggerConditionalParameterRange : public StreamWeaverTrigger 
 
 	static void _bind_methods();
 
-	godot::Ref<StreamWeaverParameterInput> parameter;
+	godot::Ref<StreamWeaverParameter> parameter;
     godot::Ref<StreamWeaverTrigger> input_trigger;
 	float min_value = 0;
 	float max_value = 1;
 	void update_name() {
-		set_name(godot::vformat("%f <= %s >= %f", min_value, parameter.is_valid() ? parameter->GetParameterName() : godot::StringName("<null>"), max_value));
+		godot::String param_label = "<null>";
+		if (parameter.is_valid()) {
+			auto* as_input = godot::Object::cast_to<StreamWeaverParameterInput>(parameter.ptr());
+			param_label = as_input ? godot::String(as_input->GetParameterName()) : godot::String(parameter->get_name());
+		}
+		set_name(godot::vformat("%f <= %s >= %f", min_value, param_label, max_value));
 	}
 public:
-	[[nodiscard]] godot::Ref<StreamWeaverParameterInput> GetParameter() const { return parameter; }
-	void SetParameter(godot::Ref<StreamWeaverParameterInput> p) { parameter = p; update_name(); }
+	[[nodiscard]] godot::Ref<StreamWeaverParameter> GetParameter() const { return parameter; }
+	void SetParameter(godot::Ref<StreamWeaverParameter> p) { parameter = p; update_name(); }
     [[nodiscard]] godot::Ref<StreamWeaverTrigger> GetInputTrigger() const { return input_trigger; }
     void SetInputTrigger(godot::Ref<StreamWeaverTrigger> inputTrigger) { input_trigger = inputTrigger; }
 	[[nodiscard]] float GetMinValue() const { return min_value; }
@@ -498,10 +508,13 @@ class StreamWeaverTriggerMetronome : public StreamWeaverTrigger {
     static void _bind_methods();
 
     float base_trigger_rate = 1;
+    float max_trigger_rate = 0;
     godot::Ref<StreamWeaverParameter> multiplier_parameter;
 public:
     [[nodiscard]] float GetBaseTriggerRate() const { return base_trigger_rate; }
     void SetBaseTriggerRate(float baseTriggerRate) { base_trigger_rate = baseTriggerRate; }
+    [[nodiscard]] float GetMaxTriggerRate() const { return max_trigger_rate; }
+    void SetMaxTriggerRate(float maxTriggerRate) { max_trigger_rate = maxTriggerRate; }
     [[nodiscard]] godot::Ref<StreamWeaverParameter> GetMultiplierParameter() const { return multiplier_parameter; }
     void SetMultiplierParameter(godot::Ref<StreamWeaverParameter> multiplierParameter) { multiplier_parameter = multiplierParameter; }
 
@@ -520,6 +533,12 @@ public:
     ~StreamWeaverStreamRuntimeInstance() override = default;
     void trigger() override {}
     virtual void reset() {}
+    virtual void activate() {}
+    virtual void activate_with_offset(float p_normalized_offset) { (void)p_normalized_offset; activate(); }
+    virtual void deactivate() {}
+    virtual void request_stop() {}
+    virtual bool is_ready() const { return true; }
+    virtual bool is_finished() const { return false; }
     virtual void on_mix_gap(float gap_seconds) {}
     virtual float get_remaining_playback_time_s() const { return -1.0f; }
 
@@ -901,6 +920,7 @@ class StreamWeaverAudioStreamPlayback : public godot::AudioStreamPlayback {
 	StreamWeaverTriggerRuntimeInstance* play_trigger_runtime = nullptr;
 	uint32_t mix_generation = 0;
 	bool active = false;
+	std::atomic<bool> producing_audio{ false };
 
 	godot::SpinLock mix_lock;
 public:
@@ -931,6 +951,8 @@ public:
 
 	void initialize(godot::Ref<StreamWeaverAudioStream> parent);
 	void set_parameter(godot::StringName parameter_name, float value);
+	[[nodiscard]] float get_parameter(godot::StringName parameter_name) const;
+	[[nodiscard]] bool is_producing_audio() const { return producing_audio.load(std::memory_order_acquire); }
 	void trigger(godot::StringName trigger);
 
 	void _start(double p_from_pos) override;

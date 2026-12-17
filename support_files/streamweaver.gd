@@ -72,5 +72,5 @@ func _handles(object):
 
 
 func _edit(object):
-	print("edit %s called"%object)
-	main_panel_instance.edit_streamweaver_resource(object)
+	if object is StreamWeaverAudioStream:
+		main_panel_instance.edit_streamweaver_resource(object)

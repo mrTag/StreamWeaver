@@ -14,11 +14,13 @@ func _ready() -> void:
 	%Tabs.tab_changed.connect(on_tab_changed)
 
 func edit_streamweaver_resource(res:StreamWeaverAudioStream):
-	current_res = res
-	if res:
+	if res == null:
+		return
+	if res != current_res:
+		current_res = res
 		%GraphEdit.edit_streamweaver_resource(res)
-	%Tabs.current_tab = 0
-	%EditBlocker.visible = res == null
+		%Tabs.current_tab = 0
+	%EditBlocker.visible = false
 
 func on_tab_changed(tab_index:int):
 	if tab_index == 1:

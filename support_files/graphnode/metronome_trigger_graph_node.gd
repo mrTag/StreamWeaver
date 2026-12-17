@@ -6,9 +6,12 @@ const LEFT_PORT_MULTIPLIER_PARAMETER : int = 0
 var current_resource: StreamWeaverTriggerMetronome
 
 @onready var base_trigger_rate_spin_box : SpinBox = %BaseTriggerRateSpinBox
+@onready var max_trigger_rate_spin_box : SpinBox = %MaxTriggerRateSpinBox
 
 func _ready():
 	base_trigger_rate_spin_box.value_changed.connect(_on_base_trigger_rate_changed)
+	if max_trigger_rate_spin_box:
+		max_trigger_rate_spin_box.value_changed.connect(_on_max_trigger_rate_changed)
 	dragged.connect(_on_dragged)
 
 func initialize(res: StreamWeaverTriggerMetronome):
@@ -84,6 +87,16 @@ func _on_base_trigger_rate_changed(value: float):
 		undo_redo.add_undo_method(self, "_update_ui")
 		undo_redo.commit_action()
 
+func _on_max_trigger_rate_changed(value: float):
+	if current_resource and current_resource.max_trigger_rate != value:
+		var undo_redo = EditorInterface.get_editor_undo_redo()
+		undo_redo.create_action("Change Metronome Max Trigger Rate")
+		undo_redo.add_do_property(current_resource, "max_trigger_rate", value)
+		undo_redo.add_undo_property(current_resource, "max_trigger_rate", current_resource.max_trigger_rate)
+		undo_redo.add_do_method(self, "_update_ui")
+		undo_redo.add_undo_method(self, "_update_ui")
+		undo_redo.commit_action()
+
 func _on_dragged(_from: Vector2, to: Vector2):
 	if current_resource and current_resource.graph_node_position != to:
 		var undo_redo = EditorInterface.get_editor_undo_redo()
@@ -98,6 +111,8 @@ func _update_ui():
 	if current_resource:
 		if base_trigger_rate_spin_box.value != current_resource.base_trigger_rate:
 			base_trigger_rate_spin_box.value = current_resource.base_trigger_rate
+		if max_trigger_rate_spin_box and max_trigger_rate_spin_box.value != current_resource.max_trigger_rate:
+			max_trigger_rate_spin_box.value = current_resource.max_trigger_rate
 		if position_offset != current_resource.graph_node_position:
 			position_offset = current_resource.graph_node_position
 		current_resource.emit_changed()

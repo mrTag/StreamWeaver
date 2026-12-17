@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/StreamWeaver/graphnode/parameter_condition_graph_node.gd" id="1_cond"]
+
+[node name="ParameterCondition" type="GraphNode"]
+offset_right = 340.0
+offset_bottom = 170.0
+title = "Multi-Rule Gate"
+slot/0/left_enabled = false
+slot/0/left_type = 0
+slot/0/left_color = Color(1, 1, 1, 1)
+slot/0/left_icon = null
+slot/0/right_enabled = true
+slot/0/right_type = 1
+slot/0/right_color = Color(0.819608, 0.572549, 0, 1)
+slot/0/right_icon = null
+slot/0/draw_stylebox = true
+slot/1/left_enabled = false
+slot/1/left_type = 0
+slot/1/left_color = Color(1, 1, 1, 1)
+slot/1/left_icon = null
+slot/1/right_enabled = false
+slot/1/right_type = 0
+slot/1/right_color = Color(1, 1, 1, 1)
+slot/1/right_icon = null
+slot/1/draw_stylebox = true
+slot/2/left_enabled = false
+slot/2/left_type = 0
+slot/2/left_color = Color(1, 1, 1, 1)
+slot/2/left_icon = null
+slot/2/right_enabled = false
+slot/2/right_type = 0
+slot/2/right_color = Color(1, 1, 1, 1)
+slot/2/right_icon = null
+slot/2/draw_stylebox = true
+script = ExtResource("1_cond")
+
+[node name="HeaderRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="CombineModeButton" type="OptionButton" parent="HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+selected = 0
+item_count = 2
+popup/item_0/text = "AND (All)"
+popup/item_0/id = 0
+popup/item_1/text = "OR (Any)"
+popup/item_1/id = 1
+
+[node name="InvertCheckBox" type="CheckBox" parent="HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Invert"
+
+[node name="OutValuesRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="TrueSpinBox" type="SpinBox" parent="OutValuesRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = -1000.0
+max_value = 1000.0
+step = 0.01
+value = 1.0
+prefix = "T:"
+
+[node name="FalseSpinBox" type="SpinBox" parent="OutValuesRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = -1000.0
+max_value = 1000.0
+step = 0.01
+prefix = "F:"
+
+[node name="AddRuleButton" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+text = "+ Add Rule"
